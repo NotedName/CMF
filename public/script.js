@@ -23,59 +23,6 @@ const REMARKS_OPTIONS = ['None', 'Graduating', 'Moving Up', 'Transferring', 'Ret
 const REMARKS_OTHERS = 'Others';                          // the remark that requires a note
 const EXPORT_CREDIT = 'This is system-generated. Exported from Clearance Monitoring™';
 
-// ==================== CREDITS (reads credits.txt) ====================
-// credits.txt format, one person per line:   Role : Name
-// A role listed on several lines is grouped together. A line starting with "Copyright" is shown last.
-function renderCredits(container, text) {
-  const groups = new Map();
-  let copyright = '';
-
-  text.split(/\r?\n/).map(line => line.trim()).forEach(line => {
-    if (!line || /^[-=\s]+$/.test(line) || /^credits$/i.test(line)) return;
-    if (/^copyright/i.test(line)) { copyright = line; return; }
-    const colon = line.indexOf(':');
-    if (colon === -1) return;
-    const role = line.slice(0, colon).trim();
-    const name = line.slice(colon + 1).trim();
-    if (!role || !name) return;
-    if (!groups.has(role)) groups.set(role, []);
-    groups.get(role).push(name);
-  });
-
-  container.textContent = '';
-  groups.forEach((names, role) => {
-    const roleEl = document.createElement('div');
-    roleEl.className = 'credits-role';
-    roleEl.textContent = role;
-    container.appendChild(roleEl);
-    names.forEach(name => {
-      const nameEl = document.createElement('div');
-      nameEl.className = 'credits-name';
-      nameEl.textContent = name;
-      container.appendChild(nameEl);
-    });
-  });
-  if (copyright) {
-    const copyEl = document.createElement('div');
-    copyEl.className = 'credits-copy';
-    copyEl.textContent = copyright;
-    container.appendChild(copyEl);
-  }
-}
-
-// ==================== NAVIGATION (one list drives every page's sidebar) ====================
-// Items a role is not allowed to see are never put on the page at all.
-const NAV_ITEMS = [
-  { label: 'Student List',    href: 'home.html',              roles: ['admin', 'superadmin'] },
-  { label: 'Registration',    href: 'registrationPage.html',  roles: ['user', 'admin', 'superadmin'] },
-  { label: 'Status Update',   href: 'statusupdate.html',      roles: ['admin', 'superadmin'] },
-  { label: 'Clearance Logs',  href: 'clearanceTracking.html', roles: ['admin', 'superadmin'] },
-  { label: 'Manage Programs', href: 'admin.html',             roles: ['admin', 'superadmin'] },
-  { label: 'Manage Accounts', href: 'superadmin.html',        roles: ['superadmin'], pendingBadge: true }
-];
-const ROLE_HOME = { user: 'registrationPage.html', admin: 'home.html', superadmin: 'home.html' };
-const ROLE_LABELS = { superadmin: 'ITC', admin: 'Admin', user: 'User' };
-
 // ==================== EXCEL LIBRARY (loaded only when needed) ====================
 const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
 let xlsxLoading = null;
@@ -95,43 +42,44 @@ function loadXlsx() {
 }
 
 // ==================== SMALL HELPERS ====================
-// Escape any value before putting it inside an innerHTML template.
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[ch]));
-}
-
 // Date -> "YYYY-MM-DD" in Philippines time (UTC+8)
 function toPhDateString(date) {
   return new Date(date.getTime() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
 }
 
-// ==================== GLOBAL ENTER KEY HANDLER FOR MODALS ====================
+// ==================== ENTER KEY ====================
+// 1. Enter in a text field presses the button named by the closest data-enter="buttonId" around it.
+//    data-enter="skip" means the field handles Enter itself.
+// 2. Enter with nothing focused presses the first button of the open dialog.
+const ENTER_FIELDS = 'input:not([type="checkbox"], [type="radio"], [type="file"], [type="button"], [type="submit"], [type="hidden"])';
+
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') {
-    // Find any visible modal (with display: flex)
-    const visibleModal = Array.from(document.querySelectorAll('.modal')).find(modal => 
-      window.getComputedStyle(modal).display === 'flex'
-    );
-    if (visibleModal) {
-      // If the active element is not an input, select, textarea, or button (to avoid interfering with form inputs)
-      const active = document.activeElement;
-      const isInput = active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA' || active.tagName === 'BUTTON');
-      if (!isInput) {
-        // Find the first button inside the modal and click it (usually Yes/OK)
-        const firstButton = visibleModal.querySelector('button');
-        if (firstButton) {
-          e.preventDefault(); // Prevent any default action (like form submission)
-          firstButton.click();
-        }
-      }
-      // If an input is focused, we let the default behavior happen (e.g., form submission, which is handled elsewhere)
+  if (e.key !== 'Enter' || e.isComposing || e.repeat) return;
+  const active = document.activeElement;
+
+  if (active && active.matches(ENTER_FIELDS)) {
+    const scope = active.closest('[data-enter]');
+    if (!scope || scope.dataset.enter === 'skip') return;
+    const button = document.getElementById(scope.dataset.enter);
+    if (!button) throw new Error('data-enter points to a button that does not exist: ' + scope.dataset.enter);
+    e.preventDefault();
+    if (!button.disabled) button.click();
+    return;
+  }
+
+  const openDialog = Array.from(document.querySelectorAll('.modal')).find(modal => getComputedStyle(modal).display === 'flex');
+  const isControl = active && ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A'].includes(active.tagName);
+  if (openDialog && !isControl) {
+    const firstButton = openDialog.querySelector('button');
+    if (firstButton) {
+      e.preventDefault();
+      firstButton.click();
     }
   }
 });
 
 let currentUserRole = null;
+let currentProfile = null;                              // the signed-in person's profile (and uid), set by checkPageAccess
 
 /**
  * Fetch the role of the currently authenticated user from Firestore.
@@ -144,20 +92,9 @@ async function getUserProfile(user) {
   return userDoc.exists() ? userDoc.data() : null;
 }
 
-async function getUserRole(user) {
-  try {
-    const profile = await getUserProfile(user);
-    return profile ? profile.role : null;
-  } catch (err) {
-    console.error('Error fetching user role:', err);
-    return null;
-  }
-}
-
 /**
  * Check if the current user has one of the allowed roles.
- * Redirects to the appropriate default page if not allowed.
- * Also updates the sidebar visibility based on the role.
+ * Redirects to the person's start page if this page is not for their role, and to the login page if they have no (valid) account.
  * @param {Array<string>} allowedRoles - e.g. ['admin', 'superadmin']
  * @returns {Promise<string>} the user's role
  */
@@ -165,6 +102,7 @@ async function checkPageAccess(allowedRoles) {
   return new Promise((resolve) => {
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
+        clearSession();
         window.location.href = 'index.html';
         return;
       }
@@ -176,33 +114,29 @@ async function checkPageAccess(allowedRoles) {
       }
       const role = profile ? profile.role : null;
 
-      // Unverified emails and unapproved regular users never get into the app,
-      // even if they still hold a signed-in session.
-      if (!user.emailVerified || (role === 'user' && profile.approved !== true)) {
+      // No profile (the account was deleted), an unverified email, or an unapproved regular user:
+      // they never get into the app, even if they still hold a signed-in session.
+      if (!role || !user.emailVerified || (role === 'user' && profile.approved !== true)) {
         await signOut(auth);
+        clearSession();
         window.location.href = 'index.html';
         return;
       }
 
-      if (!role || !allowedRoles.includes(role)) {
-        // Redirect to the default page for the actual role
-        window.location.href = ROLE_HOME[role] || 'index.html';
+      if (!allowedRoles.includes(role)) {
+        window.location.href = startPageFor(role, user.uid);
         return;
       }
       currentUserRole = role;
-      document.body.classList.add(`role-${role}`);
-      updateSidebarForRole(role);
-      showAccountInTopBar(profile);
+      currentProfile = { ...profile, uid: user.uid };
+      updateShellForProfile(profile, user.uid);
       if (role === 'superadmin') loadPendingAccountsBadge();
+      startTourIfDue(currentProfile);
+      refreshSettingsIfOpen();
       resolve(role);
     });
   });
 }
-
-/**
- * Show/hide sidebar navigation items according to the user's role.
- * @param {string} role - 'user', 'admin', or 'superadmin'
- */
 
 // Returns current date and time in Philippines timezone (UTC+8) as "YYYY-MM-DD HH:MM:SS"
 function getPhilippinesDateTimeString() {
@@ -218,64 +152,12 @@ function getPhilippinesDateTimeString() {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-// ==================== SIDEBAR VISIBILITY / DISABLED STATE ====================
-function updateSidebarForRole(role) {
-  const sidebar = document.querySelector('.sidebar');
-  if (!sidebar) return;
-
-  sidebar.querySelectorAll('.nav').forEach(el => el.remove());
-  const spacer = sidebar.querySelector('.sidebar-spacer');
-  const currentPage = window.location.pathname.split('/').pop() || 'home.html';
-
-  NAV_ITEMS.filter(item => item.roles.includes(role)).forEach(item => {
-    const el = document.createElement('div');
-    el.className = 'nav' + (item.href === currentPage ? ' active' : '');
-    el.setAttribute('role', 'link');
-    el.tabIndex = 0;
-    el.textContent = item.label;
-
-    const go = () => { window.location.href = item.href; };
-    el.addEventListener('click', go);
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
-    });
-
-    if (item.pendingBadge) {
-      const badge = document.createElement('span');
-      badge.className = 'nav-badge';
-      badge.hidden = true;
-      badge.title = 'Accounts waiting for approval';
-      el.appendChild(badge);
-    }
-    sidebar.insertBefore(el, spacer);
-  });
-}
-
 // ---- "accounts waiting for approval" counter on MANAGE ACCOUNTS (superadmin only)
-const PENDING_CACHE_KEY = 'pendingAccountsCache';
-const PENDING_CACHE_MS = 2 * 60 * 1000;   // reuse the count for 2 minutes instead of re-reading on every page
-
-function applyPendingBadge(count) {
-  document.querySelectorAll('.nav-badge').forEach(badge => {
-    badge.textContent = count > 99 ? '99+' : String(count);
-    badge.hidden = count === 0;
-  });
-}
-
-function setPendingBadge(count) {
-  try { sessionStorage.setItem(PENDING_CACHE_KEY, JSON.stringify({ count, at: Date.now() })); } catch (e) { /* storage unavailable */ }
-  applyPendingBadge(count);
-}
-
 async function loadPendingAccountsBadge() {
   // The Account Management page already loads every user and sets the badge itself
   if (window.location.pathname.includes('superadmin.html')) return;
+  if (readPendingCache() !== null) return;   // shell.js already drew the recent count
   try {
-    const cached = JSON.parse(sessionStorage.getItem(PENDING_CACHE_KEY) || 'null');
-    if (cached && Date.now() - cached.at < PENDING_CACHE_MS) {
-      applyPendingBadge(cached.count);
-      return;
-    }
     const snapshot = await getDocs(query(collection(db, 'users'), where('approved', '==', false), limit(100)));
     setPendingBadge(snapshot.size);
   } catch (err) {
@@ -350,7 +232,7 @@ async function updateStudentsProgram(oldCode, newCode) {
 // ==================== PAGE INIT ====================
 // Data loading happens in each page's own script, after checkPageAccess() resolves.
 document.addEventListener('DOMContentLoaded', function() {
-  buildTopBar();
+  if (document.body.classList.contains('login-page')) redirectIfSignedIn();
   attachSortListeners();
 
   if (document.getElementById('date')) setDefaultDate();
@@ -361,30 +243,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
   if (window.location.pathname.includes('statusupdate.html')) {
     enableStatusUpdateHoverScroll();
-    const rfidInput = document.getElementById('rfidSearch');
-    if (rfidInput) {
-      rfidInput.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') { e.preventDefault(); searchStudent(); }
-      });
-    }
   }
 
-  const usernameInput = document.getElementById('username');
-  if (usernameInput) {
-    usernameInput.addEventListener('keypress', function(e) {
-      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('password').focus(); }
-    });
-  }
-  const passwordInput = document.getElementById('password');
-  if (passwordInput) {
-    passwordInput.addEventListener('keypress', function(e) {
-      if (e.key === 'Enter') { e.preventDefault(); login(); }
-    });
-  }
-
-  applyTheme();
-  applyAppearance();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   initPhotoDrop();
 
   document.addEventListener('click', function(e) {
@@ -600,6 +460,7 @@ async function addProgram() {
       programCode: code,
       programName: name
     });
+    logActivity(`Added program ${code}`);
     closeAddProgramModal();
     loadPrograms();
     showMessageModal('Program added successfully.');
@@ -656,6 +517,7 @@ async function updateProgram() {
     await updateDoc(doc(db, 'programs', id), {
       programName: name
     });
+    logActivity(`Edited program ${code}`);
     closeEditProgramModal();
     loadPrograms();
     showMessageModal('Program updated successfully.');
@@ -697,14 +559,18 @@ async function confirmModalAction() {
     const { uid, action, newRole } = pendingUserAction;
     closeConfirmModal(); // hide modal
     try {
+      const target = users.find(u => u.uid === uid);
       if (action === 'approve') {
         await updateDoc(doc(db, 'users', uid), { approved: true });
+        logActivity(`Approved the account of ${target.email}`);
         showMessageModal('User approved.');
       } else if (action === 'delete') {
-        await deleteDoc(doc(db, 'users', uid));
-        showMessageModal('User deleted from Firestore.');
+        await deleteAccountData(uid);
+        logActivity(`Deleted the account of ${target.email}`);
+        showMessageModal('Account deleted. Its data is gone now. Its sign-in record is removed the next time that person tries to log in.');
       } else if (action === 'updateRole') {
         await updateDoc(doc(db, 'users', uid), { role: newRole });
+        logActivity(`Changed the role of ${target.email} to ${newRole}`);
         showMessageModal('Role updated.');
       }
       loadUsers(); // refresh table
@@ -723,6 +589,7 @@ async function confirmProgramDelete() {
   closeConfirmModal();
   try {
     await deleteDoc(doc(db, 'programs', id));
+    logActivity(`Deleted program ${id}`);
     loadPrograms();
     showMessageModal('Program deleted.');
   } catch (err) {
@@ -824,7 +691,7 @@ function showDeleteConfirm(uid) {
     return;
   }
   pendingUserAction = { uid, action: 'delete' };
-  document.getElementById('confirmMessage').innerText = 'Are you sure you want to delete this user from Firestore? (Authentication account will remain.)';
+  document.getElementById('confirmMessage').innerText = 'Delete this account? Its profile is removed now. Its sign-in record is removed automatically the next time that person tries to log in (the free Firebase plan cannot remove it from here).';
   document.getElementById('confirmModal').style.display = 'flex';
 }
 
@@ -976,6 +843,7 @@ async function confirmAdminDelete() {
   try {
     const promises = docIds.map(docId => deleteDoc(doc(db, 'students', docId)));
     await Promise.all(promises);
+    logActivity(`Deleted ${docIds.length} ${docIds.length === 1 ? 'student' : 'students'}`);
     loadStudents();           // reload students for both tables
     if (window.location.pathname.includes('admin.html')) {
       renderAdminStudentsTable();
@@ -1190,6 +1058,7 @@ async function confirmDelete() {
   try {
     const promises = rfids.map(rfid => deleteDoc(doc(db, 'students', rfid)));
     await Promise.all(promises);
+    logActivity(`Deleted ${rfids.length} ${rfids.length === 1 ? 'student' : 'students'}`);
     loadStudents();
     showMessageModal('Selected students deleted.');
   } catch (err) {
@@ -1413,6 +1282,7 @@ async function saveVerification() {
     const log = clearanceLogs.find(l => l.id === verifyLogId);
     log.verified = true;
     log.verifiedAt = { seconds: Math.floor(now.getTime() / 1000) };
+    logActivity(`Verified the returned form of student ${log.studentNumber}`);
     closeVerifyModal();
     renderClearanceLogs(clearanceLogs, true);
     showMessageModal('Photo saved. The returned form is now verified.');
@@ -1470,6 +1340,7 @@ async function confirmRemovePhoto() {
     const log = clearanceLogs.find(l => l.id === logId);
     log.verified = false;
     log.verifiedAt = null;
+    logActivity(`Removed the verification photo of student ${log.studentNumber}`);
     renderClearanceLogs(clearanceLogs, true);
     showMessageModal('Photo removed. The log is no longer verified.');
   } catch (err) {
@@ -1785,6 +1656,7 @@ async function registerOldStudent() {
   try {
     // Add a new document with auto-generated ID
     await addDoc(collection(db, 'students'), student);
+    logActivity(`Registered old student ${surname}, ${firstName}`);
 
     // Clear form fields
     document.getElementById('surname').value = '';
@@ -1941,6 +1813,7 @@ async function confirmUpdate() {
         rfidNumber: formData.rfidNumber,
         previousRfids: buildPreviousRfids(currentStudent, formData.rfidNumber)
       });
+      logActivity(`Changed the RFID number of student ${currentStudent.studentNumber || formData.docId}`);
       document.getElementById('updateSuccessMessage').innerText = 'RFID number updated. All other student details were kept.';
       document.getElementById('updateSuccessModal').style.display = 'flex';
       return;
@@ -1963,6 +1836,7 @@ async function confirmUpdate() {
     }
 
     await updateDoc(docRef, changes);
+    logActivity(`Updated student ${currentStudent.studentNumber || formData.docId}`);
 
     document.getElementById('updateSuccessMessage').innerText = 'Update successful!';
     document.getElementById('updateSuccessModal').style.display = 'flex';
@@ -2087,6 +1961,7 @@ async function registerStudent(formData) {
   try {
     // The student number is the document ID, so the same student can never be registered twice
     await setDoc(doc(db, 'students', formData.studentNumber), student);
+    logActivity(`Registered student ${formData.studentNumber}`);
     resetRegistrationForm();
     document.getElementById('successModal').style.display = 'flex';
   } catch (err) {
@@ -2613,6 +2488,7 @@ async function releaseStudent(studentNumber) {
       form.comment
     );
 
+    logActivity(`Released a clearance form to student ${student.studentNumber}`);
     showMessageModal('Student clearance form released successfully.');
     clearStatusUpdate();
   } catch (err) {
@@ -2659,6 +2535,7 @@ async function receiveStudent(studentNumber) {
       form.comment
     );
 
+    logActivity(`Received the clearance form of student ${student.studentNumber}`);
     showMessageModal('Student clearance form has been returned successfully.');
     clearStatusUpdate();
   } catch (err) {
@@ -2701,6 +2578,7 @@ async function confirmReReleaseStudent() {
       reReleases: [...(openClaim.reReleases || []), { date: now, comment }]
     });
 
+    logActivity(`Re-released the clearance form of student ${studentNumber}`);
     showMessageModal('Student clearance form re-released successfully.');
     clearStatusUpdate();
   } catch (err) {
@@ -2739,62 +2617,6 @@ function toggleRegPassword() {
     passwordField.type = 'password';
     confirmField.type = 'password';
   }
-}
-
-// ==================== THEME ====================
-// 'system' follows the device; 'dark' / 'light' are fixed. Stored per device.
-const THEMES = [
-  { id: 'system', label: 'System' },
-  { id: 'dark',   label: 'Dark' },
-  { id: 'light',  label: 'Light' }
-];
-
-function getTheme() {
-  return localStorage.getItem('theme') || 'system';
-}
-
-function applyTheme() {
-  const theme = getTheme();
-  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.body.classList.toggle('dark-mode', dark);
-}
-
-function setTheme(theme) {
-  localStorage.setItem('theme', theme);
-  applyTheme();
-  renderSettingsPanel();
-}
-
-// Text size, bold text and high contrast. Stored per device, like the theme.
-const TEXT_SIZES = [
-  { id: 'small',  label: 'Small',  scale: 0.9 },
-  { id: 'normal', label: 'Normal', scale: 1 },
-  { id: 'large',  label: 'Large',  scale: 1.15 },
-  { id: 'xlarge', label: 'Extra large', scale: 1.3 }
-];
-
-function getTextSize() {
-  return localStorage.getItem('textSize') || 'normal';
-}
-
-function applyAppearance() {
-  const size = TEXT_SIZES.find(t => t.id === getTextSize());
-  if (!size) throw new Error('Unknown text size: ' + getTextSize());
-  document.documentElement.style.setProperty('--text-scale', size.scale);
-  document.body.classList.toggle('bold-text', localStorage.getItem('boldText') === 'on');
-  document.body.classList.toggle('high-contrast', localStorage.getItem('highContrast') === 'on');
-}
-
-function setTextSize(id) {
-  localStorage.setItem('textSize', id);
-  applyAppearance();
-  renderSettingsPanel();
-}
-
-function toggleAppearanceOption(key) {
-  localStorage.setItem(key, localStorage.getItem(key) === 'on' ? 'off' : 'on');
-  applyAppearance();
-  renderSettingsPanel();
 }
 
 // ==================== SET DEFAULT DATE ====================
@@ -3037,6 +2859,7 @@ async function confirmDeleteLogs() {
       return deletes;
     });
     await Promise.all(promises);
+    logActivity(`Deleted ${ids.length} clearance ${ids.length === 1 ? 'log' : 'logs'}`);
     loadClearanceLogs();
     showMessageModal('Selected logs deleted.');
   } catch (err) {
@@ -3131,6 +2954,30 @@ function showPrintDialog(headers, rows, title, filterInfo = {}) {
 // ==================== LOGIN ====================
 let isLoggingIn = false;
 
+// A signed-in person without a profile is either an account an administrator deleted, or a broken record.
+// Firebase's free plan does not let an administrator remove someone else's sign-in, so a deleted account's sign-in is
+// removed here, by the person themselves, the first time they log in after the deletion (see deleteAccountData in data-tools.js).
+async function handleMissingAccountRecord(user) {
+  const marker = await getDoc(doc(db, 'deletedAccounts', user.uid));
+  if (!marker.exists()) {
+    showFormAlert('loginAlert', 'We could not find your account record. Create an account again, or ask the ITC for help.');
+    await signOut(auth);
+    return;
+  }
+  await deleteUser(user);
+  showFormAlert('loginAlert', 'This account was deleted by an administrator and its sign-in has now been removed. You can create a new account with the same email.');
+}
+
+// Opening the login page while still signed in goes straight to the person's start page.
+async function redirectIfSignedIn() {
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return;
+  const profile = await getUserProfile(user);
+  if (!profile || (profile.role === 'user' && profile.approved !== true)) return;
+  window.location.href = startPageFor(profile.role, user.uid);
+}
+
 async function login() {
   if (isLoggingIn) return;
   const email = document.getElementById('username').value.trim();
@@ -3153,17 +3000,16 @@ async function login() {
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
 
-    // 2FA: email must be verified
-    if (!user.emailVerified) {
-      showFormAlert('loginAlert', 'Your email is not verified yet. Open the verification link we sent you, then log in again. If you cannot find it, check your spam or junk folder.');
-      await signOut(auth);
-      return;
-    }
-
     // Fetch user role and approval status from Firestore
     const userDoc = await getDoc(doc(db, 'users', user.uid));
     if (!userDoc.exists()) {
-      showFormAlert('loginAlert', 'We could not find your account record. Create an account again, or ask the ITC for help.');
+      await handleMissingAccountRecord(user);
+      return;
+    }
+
+    // 2FA: email must be verified
+    if (!user.emailVerified) {
+      showFormAlert('loginAlert', 'Your email is not verified yet. Open the verification link we sent you, then log in again. If you cannot find it, check your spam or junk folder.');
       await signOut(auth);
       return;
     }
@@ -3179,8 +3025,9 @@ async function login() {
       return;
     }
 
-    // Redirect based on role
-    window.location.href = ROLE_HOME[role] || 'home.html';
+    saveSession({ uid: user.uid, role, lastName: userData.lastName });
+    await logActivity('Logged in');
+    window.location.href = startPageFor(role, user.uid);
   } catch (err) {
     if (err.code === 'auth/invalid-credential') {
       showFieldError('password', 'The email or password is incorrect. Check both and try again, or use "Forgot password?".');
@@ -3203,39 +3050,15 @@ function logout() { showLogoutModal(); }
 async function confirmLogout() {
   closeLogoutModal();
   try {
+    await logActivity('Logged out');
     await signOut(auth);
+    clearSession();
     window.location.href = 'index.html';
   } catch (err) {
     console.error('Logout error:', err);
     showMessageModal('Logout failed: ' + friendlyError(err));
   }
 }
-
-// ==================== MOBILE MENU ====================
-function toggleMobileMenu() {
-  const sidebar = document.querySelector('.sidebar');
-  const overlay = document.querySelector('.menu-overlay');
-  if (sidebar && overlay) {
-    sidebar.classList.toggle('mobile-open');
-    overlay.classList.toggle('active');
-  }
-}
-
-function closeMobileMenu() {
-  const sidebar = document.querySelector('.sidebar');
-  const overlay = document.querySelector('.menu-overlay');
-  if (sidebar && overlay) {
-    sidebar.classList.remove('mobile-open');
-    overlay.classList.remove('active');
-  }
-}
-
-// ==================== NAVIGATION ====================
-function goHome() { window.location.href = 'home.html'; }
-function goRegister() { window.location.href = 'registrationPage.html'; }
-function goStatusUpdate() { window.location.href = 'statusupdate.html'; }
-function goRegistered() { window.location.href = 'clearanceTracking.html'; }
-function goAdmin() { window.location.href = 'admin.html'; }
 
 // ==================== USER REGISTRATION ====================
 const REGISTER_FIELD_ORDER = ['regSchoolId', 'regFirstName', 'regLastName', 'regEmail', 'regPassword', 'regConfirmPassword'];
@@ -3355,7 +3178,7 @@ async function register() {
     );
   } catch (err) {
     if (err.code === 'auth/email-already-in-use') {
-      showFieldError('regEmail', 'This email is already registered. Log in instead, or use a different email.');
+      showFieldError('regEmail', 'This email is already registered. Log in instead, or use a different email. If an administrator deleted this account, log in once (or use "Forgot password?") to finish removing it, then register again.');
     } else if (err.code === 'auth/weak-password') {
       showFieldError('regPassword', 'This password is too easy to guess. Use at least 8 characters, mixing letters and numbers.');
     } else if (err.code === 'auth/invalid-email') {
@@ -3456,166 +3279,6 @@ function checkAdmin() {
   });
 }
 
-// ==================== TOP BAR: ACCOUNT MENU + SETTINGS ====================
-const ICON_SETTINGS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.5" fill="var(--color-bg-2)"/><circle cx="15" cy="17" r="2.5" fill="var(--color-bg-2)"/></svg>';
-const ICON_CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-const SETTINGS_TABS = [
-  { id: 'appearance', label: 'Appearance', needsAccount: false },
-  { id: 'account',    label: 'Account',    needsAccount: true },
-  { id: 'about',      label: 'About',      needsAccount: false }
-];
-
-let currentProfile = null;
-let activeSettingsTab = 'appearance';
-
-// The login page has no signed-in user, so it only gets the settings button.
-function buildTopBar() {
-  const right = document.querySelector('.topbar-right');
-  const isAppPage = !!document.querySelector('.main-wrapper');
-  right.innerHTML =
-    (isAppPage
-      ? '<div class="account">' +
-          '<button id="accountButton" class="account-btn" aria-haspopup="menu" aria-expanded="false">' +
-            '<span id="accountName" class="account-name"></span>' + ICON_CHEVRON +
-          '</button>' +
-          '<div id="accountMenu" class="account-menu" role="menu" hidden>' +
-            '<div id="accountRole" class="account-menu-role"></div>' +
-            '<button role="menuitem" class="account-menu-item" onclick="closeAccountMenu(); logout()">Log out</button>' +
-          '</div>' +
-        '</div>'
-      : '') +
-    '<button id="settingsButton" class="icon-btn" aria-label="Settings" title="Settings">' + ICON_SETTINGS + '</button>';
-
-  document.getElementById('settingsButton').addEventListener('click', () => showSettings('appearance'));
-  const accountButton = document.getElementById('accountButton');
-  if (accountButton) accountButton.addEventListener('click', toggleAccountMenu);
-}
-
-function showAccountInTopBar(profile) {
-  currentProfile = profile;
-  document.getElementById('accountName').textContent = profile.lastName;
-  document.getElementById('accountRole').textContent = ROLE_LABELS[profile.role];
-}
-
-function toggleAccountMenu(e) {
-  e.stopPropagation();
-  const menu = document.getElementById('accountMenu');
-  const open = menu.hidden;
-  menu.hidden = !open;
-  document.getElementById('accountButton').setAttribute('aria-expanded', String(open));
-}
-
-function closeAccountMenu() {
-  const menu = document.getElementById('accountMenu');
-  if (!menu) return;
-  menu.hidden = true;
-  document.getElementById('accountButton').setAttribute('aria-expanded', 'false');
-}
-
-document.addEventListener('click', closeAccountMenu);
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  closeAccountMenu();
-  closeSettings();
-});
-
-// ---- Settings dialog
-function showSettings(tab) {
-  let modal = document.getElementById('settingsModal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'settingsModal';
-    modal.className = 'modal';
-    modal.addEventListener('click', e => { if (e.target === modal) closeSettings(); });
-    modal.innerHTML =
-      '<div class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">' +
-        '<div class="settings-head"><h3 id="settingsTitle">Settings</h3>' +
-          '<button class="settings-close" aria-label="Close" onclick="closeSettings()">&times;</button></div>' +
-        '<div class="settings-body"><nav id="settingsNav" class="settings-nav"></nav><div id="settingsPanel" class="settings-panel"></div></div>' +
-        '<button class="settings-done" onclick="closeSettings()">Done</button>' +
-      '</div>';
-    document.body.appendChild(modal);
-  }
-  activeSettingsTab = tab;
-  renderSettingsPanel();
-  modal.style.display = 'flex';
-}
-
-function closeSettings() {
-  const modal = document.getElementById('settingsModal');
-  if (modal) modal.style.display = 'none';
-}
-
-function selectSettingsTab(tab) {
-  activeSettingsTab = tab;
-  renderSettingsPanel();
-}
-
-function renderSettingsPanel() {
-  const modal = document.getElementById('settingsModal');
-  if (!modal) return;
-
-  const tabs = SETTINGS_TABS.filter(t => !t.needsAccount || currentProfile);
-  document.getElementById('settingsNav').innerHTML = tabs.map(t =>
-    `<button class="settings-tab${t.id === activeSettingsTab ? ' active' : ''}" onclick="selectSettingsTab('${t.id}')">${t.label}</button>`
-  ).join('');
-
-  const panel = document.getElementById('settingsPanel');
-  if (activeSettingsTab === 'appearance') {
-    const theme = getTheme();
-    const dark = document.body.classList.contains('dark-mode');
-    panel.innerHTML =
-      '<h4 class="settings-heading">Theme <span>(this device)</span></h4>' +
-      '<div class="theme-options">' +
-        THEMES.map(t => `<button class="theme-option${t.id === theme ? ' active' : ''}" onclick="setTheme('${t.id}')">${t.label}</button>`).join('') +
-      '</div>' +
-      (theme === 'system' ? `<p class="settings-hint">Follows your device: currently ${dark ? 'dark' : 'light'}.</p>` : '') +
-      '<h4 class="settings-heading">Text size <span>(this device)</span></h4>' +
-      '<div class="theme-options text-size-options">' +
-        TEXT_SIZES.map(t => `<button class="theme-option${t.id === getTextSize() ? ' active' : ''}" onclick="setTextSize('${t.id}')">${t.label}</button>`).join('') +
-      '</div>' +
-      '<h4 class="settings-heading">Display <span>(this device)</span></h4>' +
-      [
-        ['boldText', 'Bold text', 'Makes all text heavier and easier to read.'],
-        ['highContrast', 'High contrast', 'Stronger text, borders and buttons.']
-      ].map(([key, label, hint]) => {
-        const on = localStorage.getItem(key) === 'on';
-        return `<div class="switch-row"><div><div class="switch-label">${label}</div><div class="switch-hint">${hint}</div></div>` +
-          `<button type="button" role="switch" aria-checked="${on}" aria-label="${label}" class="switch${on ? ' on' : ''}" onclick="toggleAppearanceOption('${key}')"></button></div>`;
-      }).join('');
-  } else if (activeSettingsTab === 'account') {
-    const p = currentProfile;
-    const rows = [
-      ['Name', `${p.firstName} ${p.lastName}`],
-      ['School ID', p.schoolId],
-      ['Email', p.email],
-      ['Role', ROLE_LABELS[p.role]]
-    ];
-    panel.innerHTML = '<h4 class="settings-heading">Account</h4><dl class="settings-list">' +
-      rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join('') + '</dl>';
-  } else {
-    panel.innerHTML =
-      '<h4 class="settings-heading">About</h4>' +
-      '<div class="about-head">' +
-        '<img src="Resources/mcslogo.png" alt="Marian Computer Society logo" class="about-logo">' +
-        '<div><p class="settings-about-name">Clearance Monitoring</p>' +
-        '<p class="about-by">Marian Computer Society<br>St. Mary\'s College of Meycauayan, Inc.</p></div>' +
-      '</div>' +
-      '<p class="about-desc">Clearance Monitoring keeps track of student clearance forms from release to return and verification. ' +
-      'Staff can manage student records and programs, update clearance statuses, and confirm returned forms with a photo, all in one place.</p>' +
-      '<p class="settings-hint">Need help? Please contact the system developer for assistance.</p>' +
-      '<h4 class="settings-heading">Credits</h4><div id="creditsBody" class="credits-body">Loading...</div>';
-    loadCredits();
-  }
-}
-
-async function loadCredits() {
-  const body = document.getElementById('creditsBody');
-  const response = await fetch('credits.txt', { cache: 'no-cache' });
-  if (!response.ok) throw new Error('credits.txt: HTTP ' + response.status);
-  renderCredits(body, await response.text());
-}
-
 // ==================== IMPORT STUDENTS (admin / superadmin only) ====================
 const IMPORT_MAX_ROWS = 2000;
 const IMPORT_MAX_BYTES = 5 * 1024 * 1024;
@@ -3652,7 +3315,7 @@ const IMPORT_GENDERS = {
 let pendingImportRecords = [];   // [{ type: 'create' | 'update', record, docId?, changes? }]
 
 async function assertImportAllowed() {
-  const role = await getUserRole(auth.currentUser);
+  const role = currentUserRole;
   if (role !== 'admin' && role !== 'superadmin') {
     throw new Error('Only admins and superadmins can import students.');
   }
@@ -4021,6 +3684,7 @@ async function confirmImport() {
 
     const newCount = toWrite.filter(i => i.type === 'create').length;
     const updCount = toWrite.length - newCount;
+    logActivity(`Imported students: ${newCount} new, ${updCount} updated`);
     closeImportModal();
     await loadStudents();
     showMessageModal(`Registered ${newCount} new student(s), updated ${updCount} existing student(s).` + (skipped ? `\n${skipped} skipped because the data changed in the meantime.` : ''));
@@ -4180,6 +3844,7 @@ async function exportData(type) {
   }
 
   if (!table) return;
+  logActivity(`Exported ${isLogTable ? 'clearance logs' : 'the student list'} as ${type.toUpperCase()}`);
 
   // Students list: Excel and CSV use the same columns as the import file, so they can be imported again
   if (isHome && (type === 'excel' || type === 'csv')) {

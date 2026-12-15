@@ -101,6 +101,20 @@ service cloud.firestore {
         && (!('gender' in request.resource.data) || isValidGender(request.resource.data.gender))
         && (!('academicYear' in request.resource.data) || isValidAcademicYear(request.resource.data.academicYear));
 
+      // Restore from a backup (Settings > Data & Account): the ITC may re-create a record exactly as it was backed up
+      allow create: if isSuperAdmin()
+        && request.resource.data.keys().hasAll(['surname', 'firstName', 'program', 'yearLevel', 'dateTime', 'gender', 'academicYear'])
+        && request.resource.data.keys().hasOnly(['rfidNumber', 'studentNumber', 'surname', 'firstName', 'middleName', 'program',
+                                                 'yearLevel', 'dateTime', 'gender', 'academicYear', 'previousRfids'])
+        && isValidName(request.resource.data.surname, 64)
+        && isValidName(request.resource.data.firstName, 64)
+        && isValidProgram(request.resource.data.program)
+        && isValidYearLevel(request.resource.data.yearLevel)
+        && isValidGender(request.resource.data.gender)
+        && isValidAcademicYear(request.resource.data.academicYear)
+        && request.resource.data.dateTime is string
+        && (!('previousRfids' in request.resource.data) || (request.resource.data.previousRfids is list && request.resource.data.previousRfids.size() <= 20));
+
       allow delete: if isAdmin();
     }
 
@@ -177,6 +191,17 @@ service cloud.firestore {
         && request.resource.data.verified == false
         && request.resource.data.verifiedAt == null;
 
+      // Restore from a backup: the ITC may re-create a log exactly as it was (any status)
+      allow create: if isSuperAdmin()
+        && request.resource.data.keys().hasAll(['name', 'status', 'claimedDate', 'timestamp'])
+        && request.resource.data.keys().hasOnly(['rfid', 'studentNumber', 'name', 'program', 'yearLevel', 'status', 'claimedDate', 'returnedDate',
+                                                 'academicYear', 'semester', 'remarks', 'remarksNote', 'comment', 'reReleaseCount', 'lastReReleasedDate',
+                                                 'reReleases', 'timestamp', 'verified', 'verifiedAt'])
+        && request.resource.data.status in ['Claimed', 'Returned']
+        && request.resource.data.claimedDate is timestamp
+        && request.resource.data.timestamp is timestamp
+        && isValidName(request.resource.data.name, 200);
+
       allow delete: if isSuperAdmin();
     }
 
@@ -191,6 +216,13 @@ service cloud.firestore {
         && request.resource.data.image.size() <= 900000
         && request.resource.data.uploadedAt is timestamp
         && request.resource.data.uploadedBy == request.auth.uid
+        && get(/databases/$(database)/documents/clearanceLogs/$(logId)).data.status == 'Returned';
+      // Restore from a backup: keeps who uploaded it
+      allow create: if isSuperAdmin()
+        && request.resource.data.keys().hasOnly(['image', 'uploadedAt', 'uploadedBy'])
+        && request.resource.data.image is string
+        && request.resource.data.image.matches('^data:image/jpeg;base64,.*')
+        && request.resource.data.image.size() <= 900000
         && get(/databases/$(database)/documents/clearanceLogs/$(logId)).data.status == 'Returned';
       allow delete: if isSuperAdmin();
     }
@@ -237,6 +269,41 @@ service cloud.firestore {
       allow update: if isSuperAdmin()
         && (request.auth.uid != userId || request.resource.data.role == 'superadmin');
       allow delete: if isSuperAdmin() && request.auth.uid != userId;
+
+      // Restore from a backup: the ITC may re-create a profile as it was
+      allow create: if isSuperAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'schoolId', 'firstName', 'lastName', 'role', 'approved', 'createdAt'])
+        && request.resource.data.role in ['user', 'admin', 'superadmin']
+        && request.resource.data.approved is bool
+        && request.resource.data.email is string
+        && request.resource.data.createdAt is timestamp;
+
+      // Deleting your own account (Settings > Data & Account). An ITC account cannot delete itself.
+      allow delete: if request.auth.uid == userId && resource.data.role != 'superadmin';
+
+      // Activity log: one small document per action, at users/{uid}/activity/{id}. Only you can read yours.
+      // It is append-only: nothing can be changed or deleted, so the history can be trusted.
+      match /activity/{itemId} {
+        allow read: if request.auth.uid == userId;
+        allow create: if request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['at', 'text'])
+          && request.resource.data.at is number
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 300;
+        allow update, delete: if false;
+      }
+    }
+
+    // Marker left when an ITC account deletes someone else's account. The person finds it the next time they log in and
+    // removes their own sign-in record (the free plan has no way for the app to do that for them).
+    match /deletedAccounts/{uid} {
+      allow read: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
+      allow create: if isSuperAdmin()
+        && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['deletedAt', 'deletedBy'])
+        && request.resource.data.deletedAt is timestamp
+        && request.resource.data.deletedBy == request.auth.uid;
+      allow delete: if isSuperAdmin();
     }
   }
 }

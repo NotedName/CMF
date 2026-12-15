@@ -44,3 +44,13 @@ The interface follows the **Arco Design** language (arco.design). Arco's compone
 - The system is called **Clearance Monitoring** (it was "Clearance Monitoring Form"). The repository and Firebase project keep the short name CMF.
 - Logo files are in `public/Resources/`: `logo.svg` / `logo-dark.svg` (icon + name, for light / dark backgrounds), `logo-icon.svg` / `logo-icon-dark.svg` (icon only, used in the top bar and as the favicon) and `logo-icon-white.svg` (for the blue login banner). The St. Mary's College logo is still on the login page.
 - The login page uses a split layout (brand banner + form), following Arco Design's login template.
+
+## Version 1.1.0 changes (see Settings > Updates)
+
+- **Files**: `firebase-init.js` (the only place Firebase is set up), `shell.js` (look, role, sidebar, top bar; loaded first in `<head>` so there is no theme flash), `settings.js`, `data-tools.js`, `activity.js`, `tour.js`, `changelog.js`.
+- **Adding a visible change**: add a line to the newest release in `changelog.js`. Adding a feature people will notice: add a step in `tour.js` and raise `TOUR_VERSION`.
+- **Enter key**: put `data-enter="buttonId"` on a form's container; Enter in any text field inside presses that button.
+- **Settings > Data & Account**: everyone can change their password, delete their account and see their activity log. Only the ITC (superadmin) sees Database: backup to a JSON file, restore (adds missing records only), and delete the student list, clearance logs, programs or accounts.
+- **Deleting accounts on the free plan**: the app cannot remove another person's sign-in record. Deleting an account removes its profile and saves a marker `deletedAccounts/{uid}`; the next time that person logs in, the app removes their sign-in itself. Until then they cannot get in (no profile).
+- **Start page** and **accent color** are saved per device.
+- **Deploy** the new rules: `firebase deploy --only firestore:rules,hosting`

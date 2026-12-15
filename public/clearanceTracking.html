@@ -6,162 +6,78 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clearance Tracking</title>
+  <title>Clearance Logs - Clearance Monitoring</title>
   <link rel="icon" type="image/svg+xml" href="Resources/logo-icon.svg">
+  <script src="shell.js"></script>
     <link rel="stylesheet" href="style.css">
   <!-- Preconnect and dns-prefetch -->
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js';
-    import { getAuth, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
-    import { getFirestore, collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, orderBy, addDoc, where, limit, writeBatch } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js';
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyD_35ndCAFRu4tkyyK6jliIS8l3QqGVgK8",
-      authDomain: "cmf-mcs.firebaseapp.com",
-      projectId: "cmf-mcs",
-      storageBucket: "cmf-mcs.firebasestorage.app",
-      messagingSenderId: "156302336546",
-      appId: "1:156302336546:web:373c1b25d24c4a9131e07b",
-      measurementId: "G-PJY3RN9XLH"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    window.auth = auth;
-    window.db = db;
-    window.signInWithEmailAndPassword = signInWithEmailAndPassword;
-    window.signOut = signOut;
-    window.collection = collection;
-    window.getDocs = getDocs;
-    window.getDoc = getDoc;
-    window.setDoc = setDoc;
-    window.updateDoc = updateDoc;
-    window.deleteDoc = deleteDoc;
-    window.doc = doc;
-    window.query = query;
-    window.orderBy = orderBy;
-    window.addDoc = addDoc;
-    window.where = where;
-    window.limit = limit; 
-    window.writeBatch = writeBatch;
-  </script>
+  <script type="module" src="firebase-init.js"></script>
 </head>
 <body>
-  <script>
-    (function() {
-      const theme = localStorage.getItem('theme') || 'system';
-      const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-      document.body.classList.toggle('dark-mode', dark);
-    })();
-  </script>
-  <div class="topbar">
-    <div class="topbar-left">
-      <div class="hamburger" onclick="toggleMobileMenu()">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      <div class="brand">
-        <img src="Resources/smcmilogoonly.png" alt="St. Mary's College of Meycauayan, Inc." class="school-mark">
-        <img src="Resources/logo-icon.svg" alt="" class="brand-mark is-light">
-        <img src="Resources/logo-icon-dark.svg" alt="" class="brand-mark is-dark">
-        <span class="brand-name">Clearance Monitoring</span>
-      </div>
-    </div>
-    <div class="topbar-right"></div>
-  </div>
+  <div class="topbar" id="topbar"></div>
   <div class="main-wrapper">
-    <div class="sidebar">
-      <div class="nav" onclick="goHome()">Student List</div>
-      <div class="nav" onclick="goRegister()">Registration</div>
-      <div class="nav" onclick="goStatusUpdate()">Status Update</div>
-      <div class="nav" onclick="goRegistered()">Clearance Logs</div>
-      <div class="nav" onclick="goAdmin()">Manage Programs</div>
-      <div class="sidebar-spacer"></div>
-      <div class="sidebar-footer">
-        © 2026 Clearance Monitoring.
-      </div>
-    </div>
+    <div class="sidebar" id="sidebar"></div>
+    <script>buildShell();</script>
     <div class="content">
       <h2 class="page-title">Clearance Logs</h2>
       <p class="page-subtitle">Every released and received clearance form, including re-releases.</p>
       <!-- Filter Bar (matching home.html style) -->
-      <div class="filter-bar" style="justify-content: space-between;">
-        <!-- Left section: search and filter dropdowns -->
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <div class="search-wrapper" style="margin:0; min-width: 200px;">
-            <input type="text" id="search" placeholder="Search name, ID number or RFID" oninput="debounceFilters()" autocomplete="off">
-            <span class="search-icon">
-              <svg viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="16" y1="16" x2="22" y2="22"></line>
-              </svg>
-            </span>
-          </div>
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <label for="acadYearFilter">A.Y.:</label>
+      <div class="filter-bar">
+        <div class="search-wrapper">
+          <input type="text" id="search" placeholder="Search name, ID number or RFID" oninput="debounceFilters()" autocomplete="off">
+          <span class="search-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="16" y1="16" x2="22" y2="22"></line></svg></span>
+        </div>
+        <div class="filter-grid">
+          <div class="filter-field"><label for="acadYearFilter">A.Y.</label>
             <select id="acadYearFilter" onchange="applyFilters()">
               <option value="">All</option>
-            </select>
-
-            <label for="semesterFilter">Semester:</label>
+            </select></div>
+          <div class="filter-field"><label for="semesterFilter">Semester</label>
             <select id="semesterFilter" onchange="applyFilters()">
               <option value="">All</option>
-            </select>
-
-            <label for="yearFilterLogs">Year Level:</label>
+            </select></div>
+          <div class="filter-field"><label for="yearFilterLogs">Year Level</label>
             <select id="yearFilterLogs" onchange="applyFilters()">
               <option value="">All</option>
-            </select>
-
-            <label for="courseFilterLogs">Course:</label>
+            </select></div>
+          <div class="filter-field"><label for="courseFilterLogs">Course</label>
             <select id="courseFilterLogs" onchange="applyFilters()">
               <option value="">All</option>
-            </select>
-
-            <label for="remarksFilter">Remarks:</label>
+            </select></div>
+          <div class="filter-field"><label for="remarksFilter">Remarks</label>
             <select id="remarksFilter" onchange="applyFilters()">
               <option value="">All</option>
-            </select>
-
-            <!-- Inside the filter bar, after the semester filter -->
-            <label for="statusFilter">Status:</label>
+            </select></div>
+          <div class="filter-field"><label for="statusFilter">Status</label>
             <select id="statusFilter" onchange="applyFilters()">
               <option value="">All</option>
               <option value="Claimed">Claimed</option>
               <option value="Returned">Returned</option>
-            </select>
-
-            <label for="verificationFilter">Verification:</label>
+            </select></div>
+          <div class="filter-field"><label for="verificationFilter">Verification</label>
             <select id="verificationFilter" onchange="applyFilters()">
               <option value="">All</option>
               <option value="yes">Verified</option>
               <option value="no">Returned, no photo</option>
-            </select>
-
-            <label for="dateFrom">Released From:</label>
-            <input type="date" id="dateFrom" onchange="syncDateRange(); applyFilters()">
-
-            <label for="dateTo">To:</label>
-            <input type="date" id="dateTo" onchange="syncDateRange(); applyFilters()">
-
+            </select></div>
+          <div class="filter-field"><label for="dateFrom">Released from</label><input type="date" id="dateFrom" onchange="syncDateRange(); applyFilters()"></div>
+          <div class="filter-field"><label for="dateTo">To</label><input type="date" id="dateTo" onchange="syncDateRange(); applyFilters()"></div>
+        </div>
+        <div class="filter-actions">
+          <div class="filter-actions-group">
             <button onclick="clearFilters()" class="clear-btn">Clear</button>
             <button onclick="refreshTable()" class="refresh-btn">Refresh</button>
           </div>
-        </div>
-        <!-- Right section: export button + superadmin controls -->
-        <div style="display: flex; gap: 10px;">
-          <button onclick="showExportModal()" class="btn-primary">Export</button>
-          <div id="superadminLogControls" style="display: none;">
-            <button onclick="deleteSelectedLogs()" class="delete-btn">Delete Selected</button>
+          <div class="filter-actions-group">
+            <div id="superadminLogControls" style="display: none;">
+              <button onclick="deleteSelectedLogs()" class="delete-btn">Delete Selected</button>
+            </div>
+            <button onclick="showExportModal()" class="btn-primary">Export</button>
           </div>
         </div>
       </div>
-
       <div id="logStats" class="log-stats"></div>
 
       <div class="table-responsive">
@@ -187,6 +103,11 @@
       </div>
     </div>
   </div>
+  <script src="changelog.js"></script>
+  <script src="activity.js"></script>
+  <script src="data-tools.js"></script>
+  <script src="tour.js"></script>
+  <script src="settings.js"></script>
   <script src="script.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -261,7 +182,6 @@
   </div>
   <div id="messageModal" class="modal"><div class="modal-content"><p id="messageModalText">Message</p><button onclick="closeMessageModal()">OK</button></div></div>
 
-  <div class="menu-overlay" onclick="closeMobileMenu()"></div>
   <button id="scrollToTopBtn" title="Go to top">↑</button>  
   <div id="printContainer" style="display: none;"></div>
 </body>

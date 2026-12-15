@@ -5,92 +5,25 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Registration Page</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual Registration - Clearance Monitoring</title>
   <link rel="icon" type="image/svg+xml" href="Resources/logo-icon.svg">
+  <script src="shell.js"></script>
   <link rel="stylesheet" href="style.css">
   <!-- Preconnect and dns-prefetch -->
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="dns-prefetch" href="https://www.gstatic.com">
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js';
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
-    import { getFirestore, collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, orderBy, addDoc, where, limit, writeBatch } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js';
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyD_35ndCAFRu4tkyyK6jliIS8l3QqGVgK8",
-      authDomain: "cmf-mcs.firebaseapp.com",
-      projectId: "cmf-mcs",
-      storageBucket: "cmf-mcs.firebasestorage.app",
-      messagingSenderId: "156302336546",
-      appId: "1:156302336546:web:373c1b25d24c4a9131e07b",
-      measurementId: "G-PJY3RN9XLH"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    window.auth = auth;
-    window.db = db;
-    window.signInWithEmailAndPassword = signInWithEmailAndPassword;
-    window.signOut = signOut;
-    window.onAuthStateChanged = onAuthStateChanged;
-    window.collection = collection;
-    window.getDocs = getDocs;
-    window.getDoc = getDoc;
-    window.setDoc = setDoc;
-    window.updateDoc = updateDoc;
-    window.deleteDoc = deleteDoc;
-    window.doc = doc;
-    window.query = query;
-    window.orderBy = orderBy;
-    window.addDoc = addDoc;
-    window.where = where;
-    window.limit = limit; 
-    window.writeBatch = writeBatch;
-  </script>
+  <script type="module" src="firebase-init.js"></script>
 </head>
 <body>
-  <script>
-    (function() {
-      const theme = localStorage.getItem('theme') || 'system';
-      const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-      document.body.classList.toggle('dark-mode', dark);
-    })();
-  </script>
-  <div class="topbar">
-    <div class="topbar-left">
-      <div class="hamburger" onclick="toggleMobileMenu()">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-      <div class="brand">
-        <img src="Resources/smcmilogoonly.png" alt="St. Mary's College of Meycauayan, Inc." class="school-mark">
-        <img src="Resources/logo-icon.svg" alt="" class="brand-mark is-light">
-        <img src="Resources/logo-icon-dark.svg" alt="" class="brand-mark is-dark">
-        <span class="brand-name">Clearance Monitoring</span>
-      </div>
-    </div>
-    <div class="topbar-right"></div>
-  </div>
+  <div class="topbar" id="topbar"></div>
   <div class="main-wrapper">
-    <div class="sidebar">
-      <div class="nav" onclick="goHome()">Student List</div>
-      <div class="nav" onclick="goRegister()">Registration</div>
-      <div class="nav" onclick="goStatusUpdate()">Status Update</div>
-      <div class="nav" onclick="goRegistered()">Clearance Logs</div>
-      <div class="nav" onclick="goAdmin()">Manage Programs</div>
-      <div class="sidebar-spacer"></div>
-      <div class="sidebar-footer">
-        © 2026 Clearance Monitoring.
-      </div>
-    </div>
+    <div class="sidebar" id="sidebar"></div>
+    <script>buildShell();</script>
     <div class="content registration-content-page">
-      <h2 class="page-title">Registration</h2>
+      <h2 class="page-title">Manual Registration</h2>
       <p class="page-subtitle">Register a student so a clearance form can be released.</p>
-      <div class="registration-content">
+      <div class="registration-content" data-enter="registerButton">
         <div class="registration-layout">
           <!-- Hidden field to store student type -->
           <input type="hidden" id="studentType" value="new">
@@ -115,7 +48,7 @@
               <div id="rfidFieldGroup" class="field-group">
                 <label for="rfidNumber">RFID Number <span class="required">*</span></label>
                 <input type="text" id="rfidNumber" inputmode="numeric" placeholder="0012345678" tabindex="1"
-                      onblur="checkRFID()" onkeypress="if(event.key==='Enter') checkRFID()"
+                      data-enter="skip" onblur="checkRFID()" onkeydown="if(event.key==='Enter') checkRFID()"
                       onchange="clearFieldError('rfidNumber')"
                       oninput="this.value = this.value.replace(/[^0-9]/g, '')" maxlength="10"
                       autocomplete="off">
@@ -210,6 +143,11 @@
       </div>
     </div>
   </div>
+  <script src="changelog.js"></script>
+  <script src="activity.js"></script>
+  <script src="data-tools.js"></script>
+  <script src="tour.js"></script>
+  <script src="settings.js"></script>
   <script src="script.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async function() {
@@ -336,7 +274,6 @@
       <button onclick="closeMessageModal()">OK</button>
     </div>
   </div>
-  <div class="menu-overlay" onclick="closeMobileMenu()"></div>
   <button id="scrollToTopBtn" title="Go to top">↑</button>
   <div id="printContainer" style="display: none;"></div>
 </body>

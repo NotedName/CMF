@@ -54,3 +54,20 @@ The interface follows the **Arco Design** language (arco.design). Arco's compone
 - **Deleting accounts on the free plan**: the app cannot remove another person's sign-in record. Deleting an account removes its profile and saves a marker `deletedAccounts/{uid}`; the next time that person logs in, the app removes their sign-in itself. Until then they cannot get in (no profile).
 - **Start page** and **accent color** are saved per device.
 - **Deploy** the new rules: `firebase deploy --only firestore:rules,hosting`
+
+## Version 1.2.0 changes
+
+- **No page reloads between tabs.** `router.js` swaps the page content in place; the top bar and sidebar stay mounted. Every page is listed once in `PAGES` (allowed roles + init). To add a page: add its `.html`, a sidebar entry in `shell.js`, and a `PAGES` entry.
+- Manage Accounts: **Edit** button changes first name, last name and School ID only (existing `users` update rule for superadmin already covers it).
+- About tab shows Marian Computer Society, app name and version.
+
+## Version 1.3.0: install the app
+
+**From the browser (PWA).** `manifest.webmanifest`, `sw.js` and `pwa.js` make the site installable. In Settings > About, an **Install app** button appears when the browser allows it (Chrome/Edge on desktop and Android). iPhone/iPad: Share > Add to Home Screen. Icons are in `public/icons/`.
+
+**Windows .exe (Tauri, Rust).** `src-tauri/` is a window around the hosted site, so `firebase deploy` also updates every installed desktop app.
+1. Check `src-tauri/tauri.conf.json` > `app.windows[0].url`. It must be your hosting address (currently `https://cmf-mcs.web.app/index.html`).
+2. Push the project to GitHub, open Actions > "Build desktop app" > Run workflow.
+3. Download `Clearance-Monitoring-Windows` from the finished run. It contains the installer `.exe`.
+To build on your own Windows PC instead: install Rust and Node, then `npm install` and `npx tauri build`.
+The installer is not code-signed, so Windows SmartScreen shows "unknown publisher" the first time (More info > Run anyway).

@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Status Update - Clearance Monitoring</title>
+  <title>Clearance Monitoring</title>
   <link rel="icon" type="image/svg+xml" href="Resources/logo-icon.svg">
   <script src="shell.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -14,6 +14,10 @@
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="dns-prefetch" href="https://www.gstatic.com">
   <script type="module" src="firebase-init.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#22538d">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script src="pwa.js"></script>
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -45,11 +49,7 @@
   <script src="tour.js"></script>
   <script src="settings.js"></script>
   <script src="script.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      checkPageAccess(['admin', 'superadmin']);
-    });
-  </script>
+  <script src="router.js"></script>
   <div id="logoutModal" class="modal"><div class="modal-content"><p id="logoutMessage">Are you sure you want to logout?</p><div class="button-group"><button onclick="confirmLogout()">Yes</button><button onclick="closeLogoutModal()">No</button></div></div></div>
   <div id="exportModal" class="modal"><div class="modal-content"><p>Choose export format:</p><div class="button-group"><button class="btn-secondary" onclick="exportChosen('pdf')">PDF</button><button class="btn-secondary" onclick="exportChosen('excel')">Excel</button></div><div class="button-group"><button class="btn-secondary" onclick="closeExportModal()">Cancel</button></div></div></div>
   <div id="reReleaseModal" class="modal"><div class="modal-content"><p>Re-release this clearance form? Use this only when the student lost the form. It will be counted in the clearance logs.</p><label for="reReleaseComment">Comment</label><textarea id="reReleaseComment" maxlength="200" rows="2" placeholder="Optional, e.g. Lost the form, asked for a new copy" autocomplete="off"></textarea><div class="button-group"><button onclick="confirmReReleaseStudent()">Yes</button><button onclick="closeReReleaseModal()">No</button></div></div></div>

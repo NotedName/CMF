@@ -33,12 +33,13 @@ const ACCENTS = [
   { id: 'green',   label: 'Green',  color: '#15803d' },
   { id: 'purple',  label: 'Purple', color: '#6d28d9' },
   { id: 'rose',    label: 'Rose',   color: '#be123c' },
-  { id: 'orange',  label: 'Orange', color: '#c2410c' },
-  { id: 'slate',   label: 'Slate',  color: '#334155' }
+  { id: 'orange',  label: 'Orange', color: '#c2410c' }
 ];
 
 function getTheme() { return localStorage.getItem('theme') || 'system'; }
 function getTextSize() { return localStorage.getItem('textSize') || 'normal'; }
+// The Slate accent was removed in 1.2.1: anyone who had picked it goes back to the default blue.
+if (localStorage.getItem('accent') === 'slate') localStorage.removeItem('accent');
 function getAccent() { return localStorage.getItem('accent') || 'default'; }
 
 // Puts the saved look on <html>. Safe to call again whenever a setting changes.

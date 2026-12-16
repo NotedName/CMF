@@ -285,8 +285,9 @@ html.dark-mode .account-menu-item, html.dark-mode .account-menu-item:hover { col
 .nav:active { background: var(--color-fill-3); }
 .nav.active { background: var(--primary-1); color: var(--color-link); font-weight: 500; }
 .nav.active:hover { background: var(--primary-2); }
-html.dark-mode .nav.active { background: var(--primary-1); }
-html.dark-mode .nav.active:hover { background: var(--primary-2); }
+html.dark-mode .nav.active { background: color-mix(in srgb, var(--color-link) 18%, transparent); color: var(--color-text-1); }
+html.dark-mode .nav.active:hover { background: color-mix(in srgb, var(--color-link) 26%, transparent); }
+html.dark-mode .nav.active .nav-icon { color: var(--color-link); }
 .sidebar .nav.hidden { display: none !important; }
 .sidebar-spacer { flex: 1 1 24px; }
 .disabled-nav { background: transparent !important; color: var(--color-text-4) !important; }
@@ -1114,14 +1115,12 @@ html[data-accent="green"]  { --primary-1:#e8f7ee; --primary-2:#c5eed3; --primary
 html[data-accent="purple"] { --primary-1:#f1edff; --primary-2:#ddd6fe; --primary-3:#c4b5fd; --primary-4:#a78bfa; --primary-5:#8b5cf6; --primary-6:#6d28d9; --primary-7:#5b21b6; --primary-8:#4c1d95; --btn-primary-hover:#7c3aed; --banner-a:#4c1d95; --banner-b:#6d28d9; --banner-c:#8b5cf6; --banner-glow:rgba(196,181,253,.35); }
 html[data-accent="rose"]   { --primary-1:#fff0f2; --primary-2:#ffd9de; --primary-3:#fda4af; --primary-4:#fb7185; --primary-5:#e11d48; --primary-6:#be123c; --primary-7:#9f1239; --primary-8:#881337; --btn-primary-hover:#d01847; --banner-a:#881337; --banner-b:#be123c; --banner-c:#e11d48; --banner-glow:rgba(253,164,175,.35); }
 html[data-accent="orange"] { --primary-1:#fff4e8; --primary-2:#ffe0c2; --primary-3:#fdba74; --primary-4:#fb923c; --primary-5:#ea580c; --primary-6:#c2410c; --primary-7:#9a3412; --primary-8:#7c2d12; --btn-primary-hover:#d9500f; --banner-a:#7c2d12; --banner-b:#c2410c; --banner-c:#ea580c; --banner-glow:rgba(253,186,116,.35); }
-html[data-accent="slate"]  { --primary-1:#f1f5f9; --primary-2:#e2e8f0; --primary-3:#cbd5e1; --primary-4:#94a3b8; --primary-5:#64748b; --primary-6:#334155; --primary-7:#1e293b; --primary-8:#0f172a; --btn-primary-hover:#475569; --banner-a:#0f172a; --banner-b:#334155; --banner-c:#64748b; --banner-glow:rgba(148,163,184,.3); }
 
 html.dark-mode[data-accent="teal"]   { --primary-1:#0e2f2d; --primary-2:#134e4a; --primary-3:#0f766e; --primary-4:#14b8a6; --primary-5:#5eead4; --primary-6:#0f766e; --primary-7:#115e59; --primary-8:#134e4a; --btn-primary-hover:#0d8a80; --btn-primary-active:#115e59; --color-link:#5eead4; --color-focus:#5eead4; }
 html.dark-mode[data-accent="green"]  { --primary-1:#0d2b19; --primary-2:#14532d; --primary-3:#166534; --primary-4:#22c55e; --primary-5:#86efac; --primary-6:#15803d; --primary-7:#166534; --primary-8:#14532d; --btn-primary-hover:#1a9446; --btn-primary-active:#166534; --color-link:#86efac; --color-focus:#86efac; }
 html.dark-mode[data-accent="purple"] { --primary-1:#231545; --primary-2:#3b2680; --primary-3:#5b21b6; --primary-4:#8b5cf6; --primary-5:#c4b5fd; --primary-6:#6d28d9; --primary-7:#5b21b6; --primary-8:#4c1d95; --btn-primary-hover:#7c3aed; --btn-primary-active:#5b21b6; --color-link:#c4b5fd; --color-focus:#c4b5fd; }
 html.dark-mode[data-accent="rose"]   { --primary-1:#3a0f1a; --primary-2:#5c1426; --primary-3:#9f1239; --primary-4:#fb7185; --primary-5:#fda4af; --primary-6:#be123c; --primary-7:#9f1239; --primary-8:#881337; --btn-primary-hover:#d01847; --btn-primary-active:#9f1239; --color-link:#fda4af; --color-focus:#fda4af; }
 html.dark-mode[data-accent="orange"] { --primary-1:#35180a; --primary-2:#5a2a10; --primary-3:#9a3412; --primary-4:#fb923c; --primary-5:#fdba74; --primary-6:#c2410c; --primary-7:#9a3412; --primary-8:#7c2d12; --btn-primary-hover:#d9500f; --btn-primary-active:#9a3412; --color-link:#fdba74; --color-focus:#fdba74; }
-html.dark-mode[data-accent="slate"]  { --primary-1:#141c2b; --primary-2:#1e293b; --primary-3:#334155; --primary-4:#64748b; --primary-5:#cbd5e1; --primary-6:#475569; --primary-7:#334155; --primary-8:#1e293b; --btn-primary-hover:#5b6b82; --btn-primary-active:#334155; --color-link:#cbd5e1; --color-focus:#cbd5e1; }
 
 /* high contrast wins over the accent */
 html.high-contrast { --primary-6: #0a2459; }

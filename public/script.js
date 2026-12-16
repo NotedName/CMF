@@ -98,8 +98,11 @@ async function getUserProfile(user) {
  * @param {Array<string>} allowedRoles - e.g. ['admin', 'superadmin']
  * @returns {Promise<string>} the user's role
  */
-async function checkPageAccess(allowedRoles) {
-  return new Promise((resolve) => {
+let authenticated = null;   // resolves with the signed-in role; created once, the router awaits it for every page
+
+function authenticate() {
+  if (authenticated) return authenticated;
+  authenticated = new Promise((resolve) => {
     auth.onAuthStateChanged(async (user) => {
       if (!user) {
         clearSession();
@@ -123,10 +126,6 @@ async function checkPageAccess(allowedRoles) {
         return;
       }
 
-      if (!allowedRoles.includes(role)) {
-        window.location.href = startPageFor(role, user.uid);
-        return;
-      }
       currentUserRole = role;
       currentProfile = { ...profile, uid: user.uid };
       updateShellForProfile(profile, user.uid);
@@ -136,6 +135,7 @@ async function checkPageAccess(allowedRoles) {
       resolve(role);
     });
   });
+  return authenticated;
 }
 
 // Returns current date and time in Philippines timezone (UTC+8) as "YYYY-MM-DD HH:MM:SS"
@@ -230,22 +230,9 @@ async function updateStudentsProgram(oldCode, newCode) {
 }
 
 // ==================== PAGE INIT ====================
-// Data loading happens in each page's own script, after checkPageAccess() resolves.
+// Runs once per document (login page redirect, sortable headers click handler).
 document.addEventListener('DOMContentLoaded', function() {
   if (document.body.classList.contains('login-page')) redirectIfSignedIn();
-  attachSortListeners();
-
-  if (document.getElementById('date')) setDefaultDate();
-
-  if (window.location.pathname.includes('registrationPage.html')) {
-    enableHoverScroll();
-  }
-
-  if (window.location.pathname.includes('statusupdate.html')) {
-    enableStatusUpdateHoverScroll();
-  }
-
-  initPhotoDrop();
 
   document.addEventListener('click', function(e) {
     const th = e.target.closest('th');
@@ -260,6 +247,116 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 });
+
+// Runs every time the router puts a page on screen (router.js calls it after the page's HTML is in place).
+function initPageBase() {
+  isEditMode = false;
+  attachSortListeners();
+  if (document.getElementById('date')) setDefaultDate();
+  if (window.location.pathname.includes('registrationPage.html')) enableHoverScroll();
+  if (window.location.pathname.includes('statusupdate.html')) enableStatusUpdateHoverScroll();
+  initPhotoDrop();
+}
+
+// Registration page: new / old student tabs, or edit mode when the address has ?docId=
+async function initRegistrationPage() {
+  populateAcademicYearDropdown();
+  await loadPrograms();   // programs must exist before an edit can select one
+
+  const docId = new URLSearchParams(window.location.search).get('docId');
+  if (docId) {
+    // Editing an existing student is for admins only
+    if (currentUserRole === 'user') {
+      navigate('registrationPage.html', { replace: true });
+      return;
+    }
+    document.getElementById('tabNew').disabled = true;
+    document.getElementById('tabOld').disabled = true;
+    await setupEditMode(docId);
+  } else {
+    switchRegistrationTab('new');
+  }
+}
+
+// Tab switching function with row-first tab order
+function switchRegistrationTab(tab) {
+  document.getElementById('studentType').value = tab;
+  populateAcademicYearDropdown(tab);
+  const tabNew = document.getElementById('tabNew');
+  const tabOld = document.getElementById('tabOld');
+  const rfidFieldGroup = document.getElementById('rfidFieldGroup');
+  const studentNumberFieldGroup = document.getElementById('studentNumberFieldGroup');
+  const rfidInput = document.getElementById('rfidNumber');
+  const studentNumberInput = document.getElementById('studentNumber');
+  const surnameInput = document.getElementById('surname');
+  const firstNameInput = document.getElementById('firstName');
+  const middleNameInput = document.getElementById('middleName');
+  const programSelect = document.getElementById('program');
+  const yearLevelSelect = document.getElementById('yearLevel');
+  const academicYearSelect = document.getElementById('academicYear');
+  const genderSelect = document.getElementById('gender');
+  const registerBtn = document.getElementById('registerButton');
+
+  if (tab === 'new') {
+    tabNew.classList.add('active');
+    tabOld.classList.remove('active');
+    rfidFieldGroup.style.display = 'block';
+    studentNumberFieldGroup.style.display = 'block';
+
+    // Enable fields
+    rfidInput.disabled = false;
+    studentNumberInput.disabled = false;
+
+    // Row-first tab order (left → right, top → bottom)
+    rfidInput.tabIndex = 1;                // row1 left
+    studentNumberInput.tabIndex = 2;        // row1 right
+    surnameInput.tabIndex = 3;               // row2 left
+    firstNameInput.tabIndex = 4;             // row2 right
+    middleNameInput.tabIndex = 5;            // row3 left
+    yearLevelSelect.tabIndex = 6;            // row3 right
+    programSelect.tabIndex = 7;               // row4 left
+    academicYearSelect.tabIndex = 8;          // row4 right
+    genderSelect.tabIndex = 9;                 // row5 left
+    registerBtn.tabIndex = 10;                 // register button
+
+    registerBtn.onclick = validateAndRegister;
+    registerBtn.textContent = 'Register';
+    resetRegistrationForm();
+  } else {
+    tabNew.classList.remove('active');
+    tabOld.classList.add('active');
+    rfidFieldGroup.style.display = 'none';
+    studentNumberFieldGroup.style.display = 'none';
+
+    // Disable and remove from tab order
+    rfidInput.disabled = true;
+    studentNumberInput.disabled = true;
+    rfidInput.tabIndex = -1;
+    studentNumberInput.tabIndex = -1;
+
+    // Row-first tab order for old student
+    surnameInput.tabIndex = 1;                // row1 left
+    firstNameInput.tabIndex = 2;               // row1 right
+    middleNameInput.tabIndex = 3;              // row2 left
+    yearLevelSelect.tabIndex = 4;               // row2 right
+    programSelect.tabIndex = 5;                  // row3 left
+    academicYearSelect.tabIndex = 6;             // row3 right
+    genderSelect.tabIndex = 7;                    // row4 left
+    registerBtn.tabIndex = 8;                      // register button
+
+    registerBtn.onclick = registerOldStudent;
+    registerBtn.textContent = 'Register';
+
+    // Clear old student fields (keep date, academic year)
+    surnameInput.value = '';
+    firstNameInput.value = '';
+    middleNameInput.value = '';
+    programSelect.selectedIndex = 0;
+    yearLevelSelect.selectedIndex = 0;
+    genderSelect.selectedIndex = 0;
+    // Do NOT clear academicYear or date
+  }
+}
 
 // ==================== SPINNER HELPERS ====================
 function showTableSpinner(tableId) {
@@ -643,6 +740,7 @@ function renderUsersTable() {
             <option value="superadmin" ${user.role === 'superadmin' ? 'selected' : ''}>Superadmin</option>
           </select>
           <button onclick="showUpdateRoleConfirm('${uid}')" class="export-btn" style="margin-right:5px;">Update</button>
+          <button onclick="showEditUser('${uid}')" class="export-btn" style="margin-right:5px;">Edit</button>
           <button onclick="showDeleteConfirm('${uid}')" class="delete-btn">Delete</button>
         </td>
       </tr>
@@ -693,6 +791,52 @@ function showDeleteConfirm(uid) {
   pendingUserAction = { uid, action: 'delete' };
   document.getElementById('confirmMessage').innerText = 'Delete this account? Its profile is removed now. Its sign-in record is removed automatically the next time that person tries to log in (the free Firebase plan cannot remove it from here).';
   document.getElementById('confirmModal').style.display = 'flex';
+}
+
+// ==================== EDIT ACCOUNT (name and school ID only) ====================
+function showEditUser(uid) {
+  const user = users.find(u => u.uid === uid);
+  if (!user) throw new Error('showEditUser: unknown uid ' + uid);
+  document.getElementById('editUserUid').value = uid;
+  document.getElementById('editUserEmail').textContent = user.email;
+  document.getElementById('editUserFirstName').value = user.firstName || '';
+  document.getElementById('editUserLastName').value = user.lastName || '';
+  document.getElementById('editUserSchoolId').value = user.schoolId || '';
+  clearErrorsIn(document.getElementById('editUserModal'));
+  document.getElementById('editUserModal').style.display = 'flex';
+  document.getElementById('editUserFirstName').focus();
+}
+
+function closeEditUserModal() {
+  document.getElementById('editUserModal').style.display = 'none';
+}
+
+async function saveUserEdit() {
+  const uid = document.getElementById('editUserUid').value;
+  const firstName = document.getElementById('editUserFirstName').value.trim();
+  const lastName = document.getElementById('editUserLastName').value.trim();
+  const schoolId = document.getElementById('editUserSchoolId').value.trim().toUpperCase();
+
+  clearErrorsIn(document.getElementById('editUserModal'));
+  if (!firstName) showFieldError('editUserFirstName', 'Enter a first name.');
+  if (!lastName) showFieldError('editUserLastName', 'Enter a last name.');
+  if (schoolId && !/^[A-Z0-9-]{4,20}$/.test(schoolId)) {
+    showFieldError('editUserSchoolId', 'Use 4 to 20 letters, numbers or dashes, for example 2024-00123.');
+  }
+  if (document.querySelector('#editUserModal [aria-invalid="true"]')) {
+    focusFirstError();
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, 'users', uid), { firstName, lastName, schoolId });
+    logActivity(`Edited account details of ${document.getElementById('editUserEmail').textContent}`);
+    closeEditUserModal();
+    await loadUsers();
+    showMessageModal('Account updated successfully.');
+  } catch (err) {
+    showMessageModal('Error updating account: ' + friendlyError(err));
+  }
 }
 
 function showUpdateRoleConfirm(uid) {
@@ -781,22 +925,13 @@ function updateUserSortIndicators() {
 }
 
 // ==================== SCROLL TO TOP BUTTON ====================
-const scrollToTopBtn = document.getElementById('scrollToTopBtn');
-
-if (scrollToTopBtn) {
+function initScrollToTop() {
+  const scrollToTopBtn = document.getElementById('scrollToTopBtn');
   window.addEventListener('scroll', () => {
-    if (window.scrollY > 300) {
-      scrollToTopBtn.classList.add('show');
-    } else {
-      scrollToTopBtn.classList.remove('show');
-    }
+    scrollToTopBtn.classList.toggle('show', window.scrollY > 300);
   });
-
   scrollToTopBtn.addEventListener('click', () => {
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 }
 
@@ -834,7 +969,7 @@ function deleteSingleStudent(docId) {
 }
 
 function editStudent(docId) {
-  window.location.href = `registrationPage.html?docId=${encodeURIComponent(docId)}`;
+  navigate(`registrationPage.html?docId=${encodeURIComponent(docId)}`);
 }
 
 async function confirmAdminDelete() {
@@ -1486,7 +1621,7 @@ function editSelectedHome() {
     return;
   }
   const docId = selected[0].getAttribute('data-doc-id');
-  window.location.href = `registrationPage.html?docId=${encodeURIComponent(docId)}`;
+  navigate(`registrationPage.html?docId=${encodeURIComponent(docId)}`);
 }
 
 // ==================== DELETE SELECTED (HOME) ====================
@@ -1538,7 +1673,7 @@ async function setupEditMode(docId) {
     const docSnap = await getDoc(docRef);
     if (!docSnap.exists()) {
       showMessageModal('Student not found. Redirecting...');
-      setTimeout(() => window.location.href = 'home.html', 1500);
+      setTimeout(() => navigate('home.html'), 1500);
       return;
     }
     const student = docSnap.data();
@@ -1853,7 +1988,7 @@ async function confirmUpdate() {
 
 function redirectAfterUpdate() {
   document.getElementById('updateSuccessModal').style.display = 'none';
-  window.location.href = 'home.html';
+  navigate('home.html');
 }
 
 // ==================== REGISTRATION (NEW STUDENT) ====================
@@ -3249,12 +3384,12 @@ function checkSuperAdmin() {
       const userDoc = await getDoc(doc(db, 'users', user.uid));
       if (!userDoc.exists() || userDoc.data().role !== 'superadmin') {
         showMessageModal('Access denied.');
-        setTimeout(() => window.location.href = 'home.html', 1500);
+        setTimeout(() => navigate('home.html'), 1500);
       }
     } catch (err) {
       console.error('Error checking role:', err);
       showMessageModal('Error verifying access.');
-      setTimeout(() => window.location.href = 'home.html', 1500);
+      setTimeout(() => navigate('home.html'), 1500);
     }
   });
 }
@@ -3269,12 +3404,12 @@ function checkAdmin() {
       const userDoc = await getDoc(doc(db, 'users', user.uid));
       if (!userDoc.exists() || (userDoc.data().role !== 'admin' && userDoc.data().role !== 'superadmin')) {
         showMessageModal('Access denied.');
-        setTimeout(() => window.location.href = 'home.html', 1500);
+        setTimeout(() => navigate('home.html'), 1500);
       }
     } catch (err) {
       console.error('Error checking role:', err);
       showMessageModal('Error verifying access.');
-      setTimeout(() => window.location.href = 'home.html', 1500);
+      setTimeout(() => navigate('home.html'), 1500);
     }
   });
 }

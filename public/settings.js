@@ -191,18 +191,42 @@ function replayTour() {
   showTour(currentProfile, true);
 }
 
+// Install as an app. The button only exists when the browser says it can install; iPhone and iPad have no button, so they get the steps.
+function renderInstall() {
+  if (isInstalledApp()) return '';
+  if (canPromptInstall()) {
+    return '<p><button type="button" class="btn-primary" onclick="installApp()">Install app</button></p>' +
+      '<p class="settings-hint">Opens in its own window, like a desktop app, with a shortcut on your device.</p>';
+  }
+  if (isIosDevice()) {
+    return '<p class="settings-hint">To install on iPhone or iPad: tap Share, then Add to Home Screen.</p>';
+  }
+  return '';
+}
+
+async function installApp() {
+  try {
+    await promptInstall();
+  } catch (err) {
+    showMessageModal('Could not install the app: ' + err.message);
+  }
+}
+
+window.addEventListener('cmf-install-change', () => refreshSettingsIfOpen());
+
 function renderAbout() {
   return '<h4 class="settings-heading">About</h4>' +
     '<div class="about-head">' +
       '<img src="Resources/mcslogo.png" alt="Marian Computer Society logo" class="about-logo">' +
-      '<div><p class="settings-about-name">Clearance Monitoring</p><p class="about-by">Version ' + APP_VERSION + '</p></div>' +
+      '<div><p class="settings-about-name">Marian Computer Society</p><p class="about-by">Clearance Monitoring | Version ' + APP_VERSION + '</p></div>' +
     '</div>' +
     '<div class="about-school">' +
       '<img src="Resources/smcmilogoonly.png" alt="St. Mary\'s College of Meycauayan, Inc. logo" class="about-logo about-school-logo">' +
-      '<div><p class="settings-about-name">St. Mary\'s College of Meycauayan, Inc.</p><p class="about-by">Marian Computer Society</p></div>' +
+      '<div><p class="settings-about-name">St. Mary\'s College of Meycauayan, Inc.</p></div>' +
     '</div>' +
     '<p class="about-desc">Clearance Monitoring keeps track of student clearance forms from release to return and verification. ' +
     'Staff can manage student records and programs, update clearance statuses, and confirm returned forms with a photo, all in one place.</p>' +
+    renderInstall() +
     (currentProfile ? '<p><button type="button" class="export-btn" onclick="replayTour()">Take the tour again</button></p>' : '') +
     '<p class="settings-hint">Need help? Please contact the system developer for assistance.</p>' +
     '<h4 class="settings-heading">Credits</h4><div id="creditsBody" class="credits-body">Loading...</div>';

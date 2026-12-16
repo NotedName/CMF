@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manual Registration - Clearance Monitoring</title>
+  <title>Clearance Monitoring</title>
   <link rel="icon" type="image/svg+xml" href="Resources/logo-icon.svg">
   <script src="shell.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -14,6 +14,10 @@
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="dns-prefetch" href="https://www.gstatic.com">
   <script type="module" src="firebase-init.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#22538d">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script src="pwa.js"></script>
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -149,107 +153,7 @@
   <script src="tour.js"></script>
   <script src="settings.js"></script>
   <script src="script.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async function() {
-      await checkPageAccess(['user', 'admin', 'superadmin']);
-      populateAcademicYearDropdown();
-      await loadPrograms();   // programs must exist before an edit can select one
-
-      const docId = new URLSearchParams(window.location.search).get('docId');
-      if (docId) {
-        // Editing an existing student is for admins only
-        if (currentUserRole === 'user') {
-          window.location.href = 'registrationPage.html';
-          return;
-        }
-        document.getElementById('tabNew').disabled = true;
-        document.getElementById('tabOld').disabled = true;
-        await setupEditMode(docId);
-      } else {
-        switchRegistrationTab('new');
-      }
-    });
-
-    // Tab switching function with row-first tab order
-    function switchRegistrationTab(tab) {
-      document.getElementById('studentType').value = tab;
-      populateAcademicYearDropdown(tab);
-      const tabNew = document.getElementById('tabNew');
-      const tabOld = document.getElementById('tabOld');
-      const rfidFieldGroup = document.getElementById('rfidFieldGroup');
-      const studentNumberFieldGroup = document.getElementById('studentNumberFieldGroup');
-      const rfidInput = document.getElementById('rfidNumber');
-      const studentNumberInput = document.getElementById('studentNumber');
-      const surnameInput = document.getElementById('surname');
-      const firstNameInput = document.getElementById('firstName');
-      const middleNameInput = document.getElementById('middleName');
-      const programSelect = document.getElementById('program');
-      const yearLevelSelect = document.getElementById('yearLevel');
-      const academicYearSelect = document.getElementById('academicYear');
-      const genderSelect = document.getElementById('gender');
-      const registerBtn = document.getElementById('registerButton');
-
-      if (tab === 'new') {
-        tabNew.classList.add('active');
-        tabOld.classList.remove('active');
-        rfidFieldGroup.style.display = 'block';
-        studentNumberFieldGroup.style.display = 'block';
-        
-        // Enable fields
-        rfidInput.disabled = false;
-        studentNumberInput.disabled = false;
-        
-        // Row-first tab order (left → right, top → bottom)
-        rfidInput.tabIndex = 1;                // row1 left
-        studentNumberInput.tabIndex = 2;        // row1 right
-        surnameInput.tabIndex = 3;               // row2 left
-        firstNameInput.tabIndex = 4;             // row2 right
-        middleNameInput.tabIndex = 5;            // row3 left
-        yearLevelSelect.tabIndex = 6;            // row3 right
-        programSelect.tabIndex = 7;               // row4 left
-        academicYearSelect.tabIndex = 8;          // row4 right
-        genderSelect.tabIndex = 9;                 // row5 left
-        registerBtn.tabIndex = 10;                 // register button
-        
-        registerBtn.onclick = validateAndRegister;
-        registerBtn.textContent = 'Register';
-        resetRegistrationForm();
-      } else {
-        tabNew.classList.remove('active');
-        tabOld.classList.add('active');
-        rfidFieldGroup.style.display = 'none';
-        studentNumberFieldGroup.style.display = 'none';
-        
-        // Disable and remove from tab order
-        rfidInput.disabled = true;
-        studentNumberInput.disabled = true;
-        rfidInput.tabIndex = -1;
-        studentNumberInput.tabIndex = -1;
-        
-        // Row-first tab order for old student
-        surnameInput.tabIndex = 1;                // row1 left
-        firstNameInput.tabIndex = 2;               // row1 right
-        middleNameInput.tabIndex = 3;              // row2 left
-        yearLevelSelect.tabIndex = 4;               // row2 right
-        programSelect.tabIndex = 5;                  // row3 left
-        academicYearSelect.tabIndex = 6;             // row3 right
-        genderSelect.tabIndex = 7;                    // row4 left
-        registerBtn.tabIndex = 8;                      // register button
-        
-        registerBtn.onclick = registerOldStudent;
-        registerBtn.textContent = 'Register';
-        
-        // Clear old student fields (keep date, academic year)
-        surnameInput.value = '';
-        firstNameInput.value = '';
-        middleNameInput.value = '';
-        programSelect.selectedIndex = 0;
-        yearLevelSelect.selectedIndex = 0;
-        genderSelect.selectedIndex = 0;
-        // Do NOT clear academicYear or date
-      }
-    }
-  </script>
+  <script src="router.js"></script>
   <!-- Modals (unchanged) -->
   <div id="successModal" class="modal"><div class="modal-content"><p>Registration successful!</p><button onclick="closeSuccessModal()">OK</button></div></div>
   <div id="logoutModal" class="modal"><div class="modal-content"><p id="logoutMessage">Are you sure you want to logout?</p><div class="button-group"><button onclick="confirmLogout()">Yes</button><button onclick="closeLogoutModal()">No</button></div></div></div>

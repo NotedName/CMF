@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manage Programs - Clearance Monitoring</title>
+  <title>Clearance Monitoring</title>
   <link rel="icon" type="image/svg+xml" href="Resources/logo-icon.svg">
   <script src="shell.js"></script>
     <link rel="stylesheet" href="style.css">
@@ -14,6 +14,10 @@
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="dns-prefetch" href="https://www.gstatic.com">
   <script type="module" src="firebase-init.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#22538d">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script src="pwa.js"></script>
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -134,13 +138,6 @@
   <script src="tour.js"></script>
   <script src="settings.js"></script>
   <script src="script.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      checkPageAccess(['admin', 'superadmin']).then(() => {
-        loadPrograms();
-        loadStudents();   // used to block deleting a program that students still use
-      });
-    });
-  </script>
+  <script src="router.js"></script>
 </body>
 </html>

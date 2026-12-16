@@ -4,9 +4,40 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.3.0';
 
 const CHANGELOG = [
+  {
+    version: '1.3.0',
+    date: '2026-12-16',
+    title: 'Install the app',
+    changes: [
+      'You can now install Clearance Monitoring as an app. Open Settings > About and press Install app.',
+      'A Windows desktop installer (.exe) is available from the developer.',
+    ]
+  },
+  {
+    version: '1.2.1',
+    date: '2026-12-16',
+    title: 'Sidebar and tab fixes',
+    changes: [
+      'The selected sidebar tab is now easy to see in dark mode.',
+      'The Slate accent color was removed. If you had picked it, you are back on the default blue.',
+      'The browser tab always says Clearance Monitoring.',
+      'The school name is back next to its logo in About.',
+    ]
+  },
+  {
+    version: '1.2.0',
+    date: '2026-12-16',
+    title: 'Instant tab switching and account editing',
+    changes: [
+      'Switching tabs no longer reloads the page. The top bar and sidebar stay in place and only the page content changes.',
+      'The browser Back and Forward buttons still move between tabs.',
+      'Manage Accounts has a new Edit button to fix a person\'s first name, last name or School ID. The email, role and approval cannot be changed there.',
+      'The About tab now shows Marian Computer Society with the app name and version.',
+    ]
+  },
   {
     version: '1.1.0',
     date: '2026-12-15',

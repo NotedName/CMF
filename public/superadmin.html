@@ -6,13 +6,17 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manage Accounts - Clearance Monitoring</title>
+  <title>Clearance Monitoring</title>
   <link rel="icon" type="image/svg+xml" href="Resources/logo-icon.svg">
   <script src="shell.js"></script>
     <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://www.gstatic.com">
   <link rel="dns-prefetch" href="https://www.gstatic.com">
   <script type="module" src="firebase-init.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#22538d">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script src="pwa.js"></script>
 </head>
 <body>
   <div class="topbar" id="topbar"></div>
@@ -119,6 +123,32 @@
       </div>
     </div>
   </div>
+  <div id="editUserModal" class="modal">
+    <div class="modal-content" style="max-width: 400px;" data-enter="saveUserBtn">
+      <h3>Edit account</h3>
+      <input type="hidden" id="editUserUid">
+      <p class="field-hint" id="editUserEmail"></p>
+      <div class="field">
+        <label for="editUserFirstName">First name <span class="required">*</span></label>
+        <input type="text" id="editUserFirstName" maxlength="64" placeholder="Juan" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="editUserLastName">Last name <span class="required">*</span></label>
+        <input type="text" id="editUserLastName" maxlength="64" placeholder="Dela Cruz" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="editUserSchoolId">School ID</label>
+        <input type="text" id="editUserSchoolId" maxlength="20" placeholder="2024-00123" autocomplete="off"
+               oninput="this.value = this.value.toUpperCase()">
+        <div class="field-hint">4 to 20 letters, numbers or dashes. Leave empty if the person has none.</div>
+      </div>
+      <div class="field-hint">The email, role and approval cannot be changed here.</div>
+      <div class="button-group">
+        <button id="saveUserBtn" onclick="saveUserEdit()" class="export-btn">Save</button>
+        <button onclick="closeEditUserModal()" class="clear-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
   <div id="confirmModal" class="modal">
     <div class="modal-content">
       <p id="confirmMessage">Are you sure?</p>
@@ -151,12 +181,6 @@
   <script src="tour.js"></script>
   <script src="settings.js"></script>
   <script src="script.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      checkPageAccess(['superadmin']).then(() => {
-        loadUsers(); // load users immediately
-      });
-    });
-  </script>
+  <script src="router.js"></script>
 </body>
 </html>

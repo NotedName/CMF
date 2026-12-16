@@ -313,6 +313,7 @@ function renderDatabaseTools() {
   const wipe = (key, label, hint) => `<div class="data-row"><div><div class="switch-label">${label}</div><div class="switch-hint">${hint}</div></div>` +
     `<button type="button" class="delete-btn" onclick="startWipe('${key}')">Delete</button></div>`;
   return '<h4 class="settings-heading">Database <span>(ITC only)</span></h4>' +
+    renderBackupStatus() +
     '<div id="dataStatus" class="data-status" role="status" aria-live="polite"></div>' +
     '<div class="data-row"><div><div class="switch-label">Back up</div><div class="switch-hint">Save everything to one file: students, clearance logs, photos, programs and accounts.</div></div>' +
       '<button type="button" class="export-btn" onclick="startBackup()">Back up</button></div>' +
@@ -389,11 +390,24 @@ async function startBackup() {
   try {
     const { blob, counts } = await buildBackup(setDataStatus);
     downloadBlob(blob, backupFileName());
-    setDataStatus(`Backup saved: ${BACKUP_COLLECTIONS.map(n => `${counts[n]} ${n}`).join(', ')}.`);
+    setDataStatus(`Backup saved: ${BACKUP_COLLECTIONS.map(n => `${counts[n]} ${n}`).join(', ')}. Keep the file somewhere private and safe.`);
   } catch (err) {
     setDataStatus('');
     showMessageModal('Backup failed: ' + friendlyError(err));
+    return;
   }
+  await restartBackupCount('backup');
+}
+
+// The backup, restore or import itself worked; this only restarts the reminder count.
+async function restartBackupCount(reason) {
+  try {
+    await recordBackupEvent(reason);
+  } catch (err) {
+    showMessageModal('The data was handled, but the backup reminder could not be reset: ' + friendlyError(err));
+  }
+  refreshBackupReminder();
+  refreshSettingsIfOpen();
 }
 
 async function startRestore(input) {
@@ -412,7 +426,9 @@ async function startRestore(input) {
     setDataStatus('Restore finished: ' + BACKUP_COLLECTIONS.map(n => `${result[n].added} ${n} added`).join(', ') + '.');
   } catch (err) {
     showMessageModal('Restore failed: ' + friendlyError(err));
+    return;
   }
+  await restartBackupCount('restore');
 }
 
 const WIPES = {

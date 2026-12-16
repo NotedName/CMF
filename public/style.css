@@ -1145,3 +1145,41 @@ html.desktop-app .topbar-right { margin-left: auto; }
 .window-controls-floating { position: fixed; top: 0; right: 0; height: 32px; z-index: 3000; }
 .window-controls-floating .window-control { color: var(--color-text-1); }
 .window-drag { position: fixed; top: 0; left: 0; right: 138px; height: 32px; z-index: 3000; }
+
+/* ==================== PAGED LIST FOOTER ==================== */
+.list-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px; color: var(--color-text-3); }
+#studentSentinel { position: absolute; width: 1px; height: 1px; }
+.list-footer [hidden] { display: none; }
+
+/* ==================== BACKUP REMINDER ==================== */
+.backup-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; padding: 12px 16px;
+  border: 1px solid var(--color-warning, #d97706); border-radius: var(--radius-m, 8px);
+  background: color-mix(in srgb, var(--color-warning, #d97706) 12%, transparent);
+}
+.backup-banner div { display: flex; flex-direction: column; gap: 2px; }
+.backup-banner span { color: var(--color-text-2); font-size: calc(13px * var(--text-scale, 1)); }
+.backup-banner button { flex: none; }
+.backup-status { display: flex; align-items: center; gap: 16px; padding: 12px 0 16px; }
+.backup-days { display: flex; flex-direction: column; align-items: center; min-width: 64px; font-size: calc(28px * var(--text-scale, 1)); font-weight: 600; line-height: 1.1; }
+.backup-days span { font-size: calc(12px * var(--text-scale, 1)); font-weight: 400; color: var(--color-text-3); }
+.backup-status.is-due .backup-days { color: var(--color-warning, #d97706); }
+@media (max-width: 640px) { .backup-banner { flex-direction: column; align-items: stretch; } }
+
+/* ==================== CLEARANCE REPORT DIALOG ==================== */
+.report-dialog { max-width: 520px; }
+.report-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.report-count { margin: 12px 0 4px; color: var(--color-text-2); }
+.report-actions { flex-wrap: wrap; }
+@media (max-width: 640px) { .report-fields { grid-template-columns: 1fr; } }
+
+/* ==================== UPDATE AVAILABLE ==================== */
+.update-banner {
+  position: fixed; right: 16px; bottom: 16px; z-index: 2500; max-width: 420px;
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  background: var(--color-bg-2); border: 1px solid var(--color-link); border-radius: var(--radius-m, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+.update-banner div { display: flex; flex-direction: column; flex: 1; }
+.update-banner span { color: var(--color-text-2); font-size: calc(13px * var(--text-scale, 1)); }
+@media (max-width: 640px) { .update-banner { left: 16px; right: 16px; max-width: none; flex-wrap: wrap; } }

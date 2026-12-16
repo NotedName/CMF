@@ -30,7 +30,7 @@
       <!-- FILTER BAR matching clearance tracking page design -->
       <div class="filter-bar">
         <div class="search-wrapper">
-          <input type="text" id="search" placeholder="Search name, ID number or RFID" oninput="debounceFilters()" autocomplete="off">
+          <input type="text" id="search" placeholder="Surname, first name, student no. or RFID" oninput="debounceFilters()" autocomplete="off">
           <span class="search-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="16" y1="16" x2="22" y2="22"></line></svg></span>
         </div>
         <div class="filter-grid">
@@ -94,13 +94,20 @@
           </tbody>
         </table>
       </div>
+      <div class="list-footer">
+        <span id="studentCount" aria-live="polite"></span>
+        <button type="button" id="loadMoreBtn" class="export-btn" onclick="loadMoreStudents()" hidden>Load more</button>
+        <div id="studentSentinel"></div>
+      </div>
     </div>
   </div>
   <script src="changelog.js"></script>
   <script src="activity.js"></script>
   <script src="data-tools.js"></script>
+  <script src="backup-reminder.js"></script>
   <script src="tour.js"></script>
   <script src="settings.js"></script>
+  <script src="update-check.js"></script>
   <script src="script.js"></script>
   <script src="router.js"></script>
   <div id="logoutModal" class="modal"><div class="modal-content"><p id="logoutMessage">Are you sure you want to logout?</p><div class="button-group"><button onclick="confirmLogout()">Yes</button><button onclick="closeLogoutModal()">No</button></div></div></div>

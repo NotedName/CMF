@@ -4,9 +4,21 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 
 const CHANGELOG = [
+  {
+    version: '1.4.0',
+    date: '2026-12-16',
+    title: 'Faster student list, clearance reports and backup reminders',
+    changes: [
+      'The Student List loads 50 students at a time and loads more as you scroll. Filters and search now look through the whole database, not just what is on screen.',
+      'New Report button on Clearance Logs: pick the A.Y., semester, course and year level, then print or save it as PDF, or download it as Excel or CSV.',
+      'The ITC sees a reminder when the last backup is 30 days old or more, and Settings > Data & Account shows how many days it has been. Backing up, restoring and importing students restart the count.',
+      'An "Update now" message appears when a new version of the app is available.',
+      'Needs firestore.rules and firestore.indexes.json deployed: firebase deploy --only firestore',
+    ]
+  },
   {
     version: '1.3.1',
     date: '2026-12-16',

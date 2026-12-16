@@ -233,3 +233,25 @@ async function restoreBackup(backup, progress) {
   await logActivity('Restored data from a backup: ' + BACKUP_COLLECTIONS.map(n => `${result[n].added} ${n}`).join(', '));
   return result;
 }
+
+// ==================== BACKUP STATUS (drives the 30-day reminder) ====================
+const BACKUP_REMINDER_DAYS = 30;
+let backupStatus;   // undefined = not loaded yet, null = never backed up, otherwise { at: Date, reason }
+
+async function loadBackupStatus() {
+  const snapshot = await getDoc(doc(db, 'system', 'backup'));
+  backupStatus = snapshot.exists() ? { at: snapshot.data().at.toDate(), reason: snapshot.data().reason } : null;
+  return backupStatus;
+}
+
+// Call after a backup, a restore or an import: the counter starts again from now.
+async function recordBackupEvent(reason) {
+  await setDoc(doc(db, 'system', 'backup'), { at: serverTimestamp(), by: auth.currentUser.uid, reason });
+  backupStatus = { at: new Date(), reason };
+}
+
+function daysSinceBackup() {
+  return backupStatus ? Math.floor((Date.now() - backupStatus.at.getTime()) / 86400000) : null;
+}
+
+const BACKUP_REASON_TEXT = { backup: 'backed up', restore: 'restored from a backup', import: 'imported' };

@@ -3,7 +3,7 @@ let allStudents = [];                                     // main student data a
 let clearanceLogs = [];                                   // main clearance logs array
 let programs = [];                                        // new: store programs
 let pendingDeleteRfids = [];                              // for home page delete confirmation               
-let homeSort = { column: 3, direction: 'asc' };           // default sort by Name (index 2, after adding checkbox column)
+let homeSort = { column: 8, direction: 'desc' };          // newest first, the same order the paged list loads in
 let logSort = { column: 1, direction: 'asc' };            // default sort by Student name (index 1)
 let isEditMode = false;                                   // for registration page edit mode
 let currentStudentForUpdate = null;                       // store current student data when in edit mode
@@ -256,6 +256,7 @@ function initPageBase() {
   if (window.location.pathname.includes('registrationPage.html')) enableHoverScroll();
   if (window.location.pathname.includes('statusupdate.html')) enableStatusUpdateHoverScroll();
   initPhotoDrop();
+  refreshBackupReminder();
 }
 
 // Registration page: new / old student tabs, or edit mode when the address has ?docId=
@@ -414,27 +415,152 @@ function enableStatusUpdateHoverScroll() {
 }
 
 // ==================== DATA FETCHING ====================
+// ==================== STUDENT LIST (paged) ====================
+// The Student List loads 50 students at a time, newest first. Course, year, A.Y., gender and the dates are filtered by Firestore
+// (the matching indexes are in firestore.indexes.json). A search runs its own lookups: exact RFID / student number, or the start of a surname / first name.
+const STUDENT_PAGE_SIZE = 50;
+let studentPaging = { filters: null, cursor: null, done: true, loading: false, total: 0, request: 0 };
+
+function readStudentFilters() {
+  const value = id => document.getElementById(id).value;
+  return {
+    search: value('search').trim(),
+    program: value('courseFilter'),
+    yearLevel: value('yearFilter'),
+    academicYear: value('acadYearFilterHome'),
+    gender: value('genderFilterHome'),
+    dateFrom: value('dateFrom'),
+    dateTo: value('dateTo')
+  };
+}
+
+function studentConstraints(f) {
+  const constraints = [];
+  ['program', 'yearLevel', 'academicYear', 'gender'].forEach(field => {
+    if (f[field]) constraints.push(where(field, '==', f[field]));
+  });
+  if (f.dateFrom) constraints.push(where('dateTime', '>=', f.dateFrom));
+  if (f.dateTo) constraints.push(where('dateTime', '<=', f.dateTo + '\uf8ff'));   // dateTime is "YYYY-MM-DD HH:MM:SS"
+  constraints.push(orderBy('dateTime', 'desc'));
+  return constraints;
+}
+
+function studentMatches(student, f) {
+  return ['program', 'yearLevel', 'academicYear', 'gender'].every(field => !f[field] || student[field] === f[field]) &&
+    (!f.dateFrom || (student.dateTime || '') >= f.dateFrom) &&
+    (!f.dateTo || (student.dateTime || '') <= f.dateTo + '\uf8ff');
+}
+
+async function searchStudents(f) {
+  const text = f.search;
+  const name = capitalizeNameWords(text);
+  const prefix = field => getDocs(query(collection(db, 'students'), where(field, '>=', name), where(field, '<=', name + '\uf8ff'), orderBy(field), limit(STUDENT_PAGE_SIZE)));
+  const exact = (field, value) => getDocs(query(collection(db, 'students'), where(field, '==', value), limit(STUDENT_PAGE_SIZE)));
+  const lookups = [prefix('surname'), prefix('firstName'), exact('studentNumber', text.replace(/\s/g, '').toUpperCase())];
+  if (/^\d+$/.test(text)) lookups.push(exact('rfidNumber', text));
+  const found = new Map();
+  (await Promise.all(lookups)).forEach(snapshot => snapshot.docs.forEach(d => found.set(d.id, { id: d.id, ...d.data() })));
+  return [...found.values()].filter(student => studentMatches(student, f)).sort((a, b) => (b.dateTime || '').localeCompare(a.dateTime || ''));
+}
+
+// Starts the list again from the first page with the filters on screen.
 async function loadStudents() {
-  if (document.getElementById('homeTable')) showTableSpinner('#homeTable');
+  if (!document.getElementById('homeTable')) return;
+  const request = ++studentPaging.request;
+  const filters = readStudentFilters();
+  studentPaging = { filters, cursor: null, done: false, loading: true, total: 0, request };
+  allStudents = [];
+  showTableSpinner('#homeTable');
   try {
-    const q = query(collection(db, 'students'), orderBy('dateTime', 'desc'));
-    const querySnapshot = await getDocs(q);
-    allStudents = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    if (document.getElementById('homeTable')) {
-      renderHomeTable(allStudents, true);
-      populateStudentFilters();
-      updateSortIndicators(homeSort.column, homeSort.direction, false);
-      populateCourseFilter();
+    if (filters.search) {
+      allStudents = await searchStudents(filters);
+      studentPaging.done = true;
+      studentPaging.total = allStudents.length;
+    } else {
+      const base = query(collection(db, 'students'), ...studentConstraints(filters));
+      const [page, count] = await Promise.all([
+        getDocs(query(base, limit(STUDENT_PAGE_SIZE))),
+        getCountFromServer(base)
+      ]);
+      allStudents = page.docs.map(d => ({ id: d.id, ...d.data() }));
+      studentPaging.cursor = page.docs[page.docs.length - 1] || null;
+      studentPaging.done = page.docs.length < STUDENT_PAGE_SIZE;
+      studentPaging.total = count.data().count;
     }
-    if (document.getElementById('adminStudentsTable')) {
-      renderAdminStudentsTable();
-    }
+    if (request !== studentPaging.request) return;   // the filters changed while this was loading
+    renderHomeTable(allStudents, true);
+    updateSortIndicators(homeSort.column, homeSort.direction, false);
   } catch (err) {
     console.error('Failed to load students:', err);
     showMessageModal('Failed to load students: ' + friendlyError(err));
   } finally {
-    hideTableSpinner('#homeTable');
+    if (request === studentPaging.request) {
+      studentPaging.loading = false;
+      hideTableSpinner('#homeTable');
+      updateStudentFooter();
+    }
   }
+}
+
+// Fetches the next 50 students into the list. Throws if it fails.
+async function fetchNextStudents() {
+  const paging = studentPaging;
+  paging.loading = true;
+  updateStudentFooter();
+  try {
+    const q = query(collection(db, 'students'), ...studentConstraints(paging.filters), startAfter(paging.cursor), limit(STUDENT_PAGE_SIZE));
+    const page = await getDocs(q);
+    if (paging.request !== studentPaging.request) return;
+    allStudents = allStudents.concat(page.docs.map(d => ({ id: d.id, ...d.data() })));
+    paging.cursor = page.docs[page.docs.length - 1] || paging.cursor;
+    paging.done = page.docs.length < STUDENT_PAGE_SIZE;
+    renderHomeTable(allStudents, true);
+  } finally {
+    paging.loading = false;
+    updateStudentFooter();
+  }
+}
+
+// "Load more" and the scroll trigger.
+async function loadMoreStudents() {
+  if (studentPaging.done || studentPaging.loading) return;
+  try {
+    await fetchNextStudents();
+  } catch (err) {
+    console.error('Failed to load more students:', err);
+    showMessageModal('Failed to load more students: ' + friendlyError(err));
+  }
+}
+
+// Loads every remaining page, so an export covers everything that matches the filters, not only what is on screen.
+async function loadRemainingStudents() {
+  while (!studentPaging.done) {
+    if (studentPaging.loading) await new Promise(resolve => setTimeout(resolve, 100));
+    else await fetchNextStudents();
+  }
+}
+
+function updateStudentFooter() {
+  const status = document.getElementById('studentCount');
+  if (!status) return;
+  const shown = allStudents.length;
+  const { total, done, loading, filters } = studentPaging;
+  status.textContent = loading && shown === 0 ? 'Loading...' :
+    filters && filters.search ? `${shown} ${shown === 1 ? 'match' : 'matches'}` :
+    `Showing ${shown} of ${total} ${total === 1 ? 'student' : 'students'}`;
+  const more = document.getElementById('loadMoreBtn');
+  more.hidden = done;
+  more.disabled = loading;
+  more.textContent = loading ? 'Loading...' : 'Load more';
+}
+
+// Loads the next page by itself when the end of the list scrolls into view.
+function watchStudentListEnd() {
+  const sentinel = document.getElementById('studentSentinel');
+  if (!sentinel) return;
+  new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) loadMoreStudents();
+  }, { rootMargin: '200px' }).observe(sentinel);
 }
 
 async function loadClearanceLogs() {
@@ -477,6 +603,7 @@ async function loadPrograms() {
     if (window.location.pathname.includes('registrationPage.html')) {
       populateProgramDropdown();
     }
+    if (document.getElementById('courseFilter')) populateCourseFilter();
     if (isAdmin) {
       renderProgramsTable();
     }
@@ -627,9 +754,10 @@ async function deleteProgram(id) {
   const program = programs.find(p => p.id === id);
   if (!program) return;
 
-  const studentsWithProgram = allStudents.filter(s => s.program === program.programCode);
-  if (studentsWithProgram.length > 0) {
-    showMessageModal(`Cannot delete: ${studentsWithProgram.length} student(s) are using this program.`);
+  const inUse = await getCountFromServer(query(collection(db, 'students'), where('program', '==', program.programCode)));
+  const studentCount = inUse.data().count;
+  if (studentCount > 0) {
+    showMessageModal(`Cannot delete: ${studentCount} student(s) are using this program.`);
     return;
   }
 
@@ -1158,7 +1286,6 @@ function renderHomeTable(students, keepSort = false) {
       </tr>
     `;
   }).join('');
-  applyFilters();
 }
 
 function fillFilterSelect(id, values) {
@@ -1171,7 +1298,7 @@ function fillFilterSelect(id, values) {
 }
 
 function populateCourseFilter() {
-  fillFilterSelect('courseFilter', new Set(allStudents.map(s => s.program).filter(Boolean)));
+  fillFilterSelect('courseFilter', new Set(programs.map(p => p.programCode)));
 }
 
 function updateSelectAllHomeState() {
@@ -1202,7 +1329,9 @@ async function confirmDelete() {
 }
 
 function populateStudentFilters() {
-  fillFilterSelect('acadYearFilterHome', new Set(allStudents.map(s => s.academicYear).filter(Boolean)));
+  const years = new Set();
+  for (let year = new Date().getFullYear() + 1; year >= OLDEST_ACADEMIC_YEAR; year--) years.add(`${year}-${year + 1}`);
+  fillFilterSelect('acadYearFilterHome', years);
 }
 
 // ==================== RENDERING CLEARANCE LOGS TABLE ====================
@@ -2783,6 +2912,10 @@ function debounceFilters() {
 }
 
 function applyFilters() {
+  if (document.getElementById('homeTable')) {   // the Student List filters on the server
+    loadStudents();
+    return;
+  }
   const isLogTable = window.location.pathname.includes('clearanceTracking.html');
   const tableId = isLogTable ? '#clearanceLogTable' : '#homeTable';
   const table = document.querySelector(tableId);
@@ -3820,6 +3953,7 @@ async function confirmImport() {
     const newCount = toWrite.filter(i => i.type === 'create').length;
     const updCount = toWrite.length - newCount;
     logActivity(`Imported students: ${newCount} new, ${updCount} updated`);
+    await restartBackupCount('import');
     closeImportModal();
     await loadStudents();
     showMessageModal(`Registered ${newCount} new student(s), updated ${updCount} existing student(s).` + (skipped ? `\n${skipped} skipped because the data changed in the meantime.` : ''));
@@ -3980,6 +4114,7 @@ async function exportData(type) {
 
   if (!table) return;
   logActivity(`Exported ${isLogTable ? 'clearance logs' : 'the student list'} as ${type.toUpperCase()}`);
+  if (isHome) await loadRemainingStudents();   // export everything that matches, not only the pages on screen
 
   // Students list: Excel and CSV use the same columns as the import file, so they can be imported again
   if (isHome && (type === 'excel' || type === 'csv')) {

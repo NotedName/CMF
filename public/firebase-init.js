@@ -7,7 +7,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
 import {
   getFirestore, collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, orderBy, addDoc, where,
-  limit, writeBatch, serverTimestamp, Timestamp
+  limit, startAfter, getCountFromServer, writeBatch, serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -28,5 +28,5 @@ Object.assign(window, {
   signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail,
   sendEmailVerification, onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider, deleteUser,
   collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, orderBy, addDoc, where,
-  limit, writeBatch, serverTimestamp, Timestamp
+  limit, startAfter, getCountFromServer, writeBatch, serverTimestamp, Timestamp
 });

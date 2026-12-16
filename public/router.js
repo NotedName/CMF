@@ -9,8 +9,10 @@ const PAGES = {
     roles: STAFF_ROLES,
     init: () => {
       document.getElementById('importBtn').style.display = '';   // import is admin/superadmin only
-      loadStudents();
+      populateStudentFilters();
+      watchStudentListEnd();
       loadPrograms();
+      loadStudents();
     }
   },
   'registrationPage.html': { roles: ALL_ROLES, init: initRegistrationPage },
@@ -27,7 +29,6 @@ const PAGES = {
     roles: STAFF_ROLES,
     init: () => {
       loadPrograms();
-      loadStudents();   // used to block deleting a program that students still use
     }
   },
   'superadmin.html': { roles: ['superadmin'], init: () => loadUsers() }
@@ -106,6 +107,7 @@ async function navigate(url, { replace = false } = {}) {
 function startRouter() {
   pageModals = pageModalsOf(document);
   initScrollToTop();
+  startUpdateChecks();
 
   // Sidebar tabs: plain left clicks stay in the app, anything else (new tab, middle click) behaves as a normal link.
   document.getElementById('sidebar').addEventListener('click', event => {

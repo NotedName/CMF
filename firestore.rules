@@ -305,5 +305,16 @@ service cloud.firestore {
         && request.resource.data.deletedBy == request.auth.uid;
       allow delete: if isSuperAdmin();
     }
+
+    // When the data was last backed up, restored or imported. Drives the 30-day backup reminder for the ITC.
+    // Admins may only write it for an import; the ITC writes it for a backup or a restore.
+    match /system/backup {
+      allow read: if isSuperAdmin();
+      allow create, update: if (isSuperAdmin() || (isAdmin() && request.resource.data.reason == 'import'))
+        && request.resource.data.keys().hasOnly(['at', 'by', 'reason'])
+        && request.resource.data.at is timestamp
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.reason in ['backup', 'restore', 'import'];
+    }
   }
 }

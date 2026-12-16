@@ -77,3 +77,12 @@ The installer is not code-signed, so Windows SmartScreen shows "unknown publishe
 - App pages are one screen tall, so short pages no longer scroll; the page behind an open dialog is locked (`html:has(.modal[style*="display: flex"])`).
 - Windows app: no native title bar. `setupDesktopWindow()` in `shell.js` turns the top bar into the title bar (only when `window.__TAURI__` exists). The window may only minimize, maximize, close and drag: see `src-tauri/capabilities/main.json`. If you change the hosting address, change it in `tauri.conf.json` AND in that capability file.
 - Because the .exe loads the website, the web changes (scrolling, title bar buttons) arrive with `firebase deploy`; the `.exe` itself must be rebuilt once for the new window settings (no native title bar).
+
+## Version 1.4.0
+
+**Deploy:** `firebase deploy --only firestore,hosting` (new rules AND new indexes). The composite indexes in `firestore.indexes.json` take a few minutes to build. Until they are ready, filtering the Student List shows an "index" error.
+
+- **Paged Student List** (`script.js`, "STUDENT LIST (paged)"): 50 students per page, newest first, loaded on scroll or with Load more. Course/year/A.Y./gender/date filters run in Firestore (15 composite indexes). Search looks for an exact RFID or student number, or the START of a surname / first name (names are stored Title Case, so "san" finds "Santos"). Header sorting only reorders the rows already loaded. Export loads all remaining pages first.
+- **Clearance report** (`report.js`): Report button on Clearance Logs. Print/PDF (landscape, grouped by course and year, summary + signature lines), Excel (Summary + Records sheets), CSV.
+- **Backup reminder** (`backup-reminder.js`, `data-tools.js`): `system/backup` stores when the last backup, restore or import happened. The ITC sees a banner at 30+ days. Admins may write it only for an import (see `firestore.rules`).
+- **Update message** (`update-check.js`): compares the running `APP_VERSION` with the one in the server's `changelog.js`. To ship an update: bump `APP_VERSION`, deploy; open apps show "Update now". Works in the browser, installed web app and Windows app.

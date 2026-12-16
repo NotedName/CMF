@@ -86,3 +86,8 @@ The installer is not code-signed, so Windows SmartScreen shows "unknown publishe
 - **Clearance report** (`report.js`): Report button on Clearance Logs. Print/PDF (landscape, grouped by course and year, summary + signature lines), Excel (Summary + Records sheets), CSV.
 - **Backup reminder** (`backup-reminder.js`, `data-tools.js`): `system/backup` stores when the last backup, restore or import happened. The ITC sees a banner at 30+ days. Admins may write it only for an import (see `firestore.rules`).
 - **Update message** (`update-check.js`): compares the running `APP_VERSION` with the one in the server's `changelog.js`. To ship an update: bump `APP_VERSION`, deploy; open apps show "Update now". Works in the browser, installed web app and Windows app.
+
+## License and security
+
+Code: MIT, see `LICENSE`. The names and logos of St. Mary's College of Meycauayan, Inc. and the Marian Computer Society (`public/Resources/`) are not covered by the MIT license; do not reuse them without permission.
+Report vulnerabilities privately: see `SECURITY.md`.

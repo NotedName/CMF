@@ -4,9 +4,34 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.3';
 
 const CHANGELOG = [
+  {
+    version: '1.4.3',
+    date: '2026-12-17',
+    title: 'Index file fix',
+    changes: [
+      'The Status Update lookup index is now part of firestore.indexes.json, so deploying no longer offers to delete it.',
+    ]
+  },
+  {
+    version: '1.4.2',
+    date: '2026-12-17',
+    title: 'Windows app window controls',
+    changes: [
+      'Windows app: new window buttons in the top bar with Full screen (also F11), Minimize, Maximize/Restore and Close, in the app\'s accent color.',
+      'Windows app: remembers its size and position the next time it opens (needs the new installer).',
+    ]
+  },
+  {
+    version: '1.4.1',
+    date: '2026-12-17',
+    title: 'Backup reminder can be snoozed',
+    changes: [
+      'The backup reminder has a "Remind me in 7 days" button. Only ITC accounts ever see it. The day count in Settings stays available.',
+    ]
+  },
   {
     version: '1.4.0',
     date: '2026-12-16',

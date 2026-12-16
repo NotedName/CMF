@@ -281,18 +281,63 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppea
 // ==================== DESKTOP APP WINDOW (Windows .exe) ====================
 // The .exe has no native title bar (decorations are off in tauri.conf.json), so the top bar is the title bar:
 // it drags the window and carries the minimize / maximize / close buttons. On the login page, which has no top bar, they float.
+const WINDOW_ICONS = {
+  fullscreen: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M1 4.5V1h3.5M7.5 1H11v3.5M11 7.5V11H7.5M4.5 11H1V7.5"/></svg>',
+  exitFullscreen: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M4.5 1v3.5H1M11 4.5H7.5V1M7.5 11V7.5H11M1 7.5h3.5V11"/></svg>',
+  minimize: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 6h9" stroke="currentColor"/></svg>',
+  maximize: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/></svg>',
+  restore: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><rect x="1.5" y="3.5" width="7" height="7" rx="1.5"/><path d="M3.5 3.5v-1a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1"/></svg>',
+  close: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor"/></svg>'
+};
+
 function setupDesktopWindow() {
   if (!window.__TAURI__) return;
   const appWindow = window.__TAURI__.window.getCurrentWindow();
   const controls = document.createElement('div');
   controls.className = 'window-controls';
-  controls.innerHTML =
-    '<button type="button" class="window-control" aria-label="Minimize" data-action="minimize"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></button>' +
-    '<button type="button" class="window-control" aria-label="Maximize" data-action="toggleMaximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>' +
-    '<button type="button" class="window-control window-close" aria-label="Close" data-action="close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>';
+  const button = (action, label, extraClass = '') =>
+    `<button type="button" class="window-control ${extraClass}" aria-label="${label}" title="${label}" data-action="${action}"></button>`;
+  controls.innerHTML = button('fullscreen', 'Full screen (F11)') + button('minimize', 'Minimize') + button('maximize', 'Maximize') + button('close', 'Close', 'window-close');
+
+  // The icons follow the window: maximize turns into restore, full screen into exit full screen.
+  const draw = (action, icon, label) => {
+    const el = controls.querySelector(`[data-action="${action}"]`);
+    el.innerHTML = WINDOW_ICONS[icon];
+    el.setAttribute('aria-label', label);
+    el.title = label;
+  };
+  async function syncWindowState() {
+    const [maximized, fullscreen] = await Promise.all([appWindow.isMaximized(), appWindow.isFullscreen()]);
+    draw('fullscreen', fullscreen ? 'exitFullscreen' : 'fullscreen', fullscreen ? 'Exit full screen (F11)' : 'Full screen (F11)');
+    draw('maximize', maximized ? 'restore' : 'maximize', maximized ? 'Restore' : 'Maximize');
+    draw('minimize', 'minimize', 'Minimize');
+    draw('close', 'close', 'Close');
+  }
+  async function toggleFullscreen() {
+    await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
+    await syncWindowState();
+  }
+
+  const actions = {
+    fullscreen: toggleFullscreen,
+    minimize: () => appWindow.minimize(),
+    maximize: async () => { await appWindow.toggleMaximize(); await syncWindowState(); },
+    close: () => appWindow.close()
+  };
   controls.addEventListener('click', event => {
-    const button = event.target.closest('[data-action]');
-    if (button) appWindow[button.dataset.action]();
+    const target = event.target.closest('[data-action]');
+    if (target) actions[target.dataset.action]();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'F11') {
+      event.preventDefault();
+      toggleFullscreen();
+    }
+  });
+  let resizeTimer;
+  window.addEventListener('resize', () => {   // also catches maximizing by double-clicking the bar or snapping
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(syncWindowState, 120);
   });
 
   const topbar = document.getElementById('topbar');
@@ -307,6 +352,7 @@ function setupDesktopWindow() {
     drag.setAttribute('data-tauri-drag-region', '');
     document.body.append(drag, controls);
   }
+  syncWindowState();
 }
 
 document.addEventListener('DOMContentLoaded', setupDesktopWindow);

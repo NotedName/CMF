@@ -1124,3 +1124,24 @@ html.dark-mode[data-accent="orange"] { --primary-1:#35180a; --primary-2:#5a2a10;
 
 /* high contrast wins over the accent */
 html.high-contrast { --primary-6: #0a2459; }
+
+/* ==================== NO EMPTY SCROLLING ==================== */
+/* The app pages are exactly one screen tall (top bar + content area), so a short page does not scroll. */
+body:not(.login-page) { min-height: 0; }
+/* While a dialog is open, the page behind it stays still. */
+html:has(.modal[style*="display: flex"]) { overflow: hidden; }
+
+/* ==================== DESKTOP APP WINDOW (Windows .exe) ==================== */
+.window-controls { display: flex; align-self: stretch; margin-left: 8px; }
+.window-control {
+  width: 46px; height: 100%; padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--color-text-2);
+}
+.window-control:hover { background: var(--color-fill-3); color: var(--color-text-1); }
+.window-control.window-close:hover { background: #e81123; color: #fff; }
+html.desktop-app .topbar { padding-right: 0; }
+html.desktop-app .topbar-right { margin-left: auto; }
+.window-controls-floating { position: fixed; top: 0; right: 0; height: 32px; z-index: 3000; }
+.window-controls-floating .window-control { color: var(--color-text-1); }
+.window-drag { position: fixed; top: 0; left: 0; right: 138px; height: 32px; z-index: 3000; }

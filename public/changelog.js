@@ -4,9 +4,18 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 
 const CHANGELOG = [
+  {
+    version: '1.3.1',
+    date: '2026-12-16',
+    title: 'No empty scrolling and a built-in window bar',
+    changes: [
+      'Short pages no longer scroll, and the page behind Settings and other dialogs stays still.',
+      'In the Windows app, the top bar is now the window title bar: drag it to move the window, with minimize, maximize and close buttons built in.',
+    ]
+  },
   {
     version: '1.3.0',
     date: '2026-12-16',

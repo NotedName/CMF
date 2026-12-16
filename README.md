@@ -71,3 +71,9 @@ The interface follows the **Arco Design** language (arco.design). Arco's compone
 3. Download `Clearance-Monitoring-Windows` from the finished run. It contains the installer `.exe`.
 To build on your own Windows PC instead: install Rust and Node, then `npm install` and `npx tauri build`.
 The installer is not code-signed, so Windows SmartScreen shows "unknown publisher" the first time (More info > Run anyway).
+
+## Version 1.3.1
+
+- App pages are one screen tall, so short pages no longer scroll; the page behind an open dialog is locked (`html:has(.modal[style*="display: flex"])`).
+- Windows app: no native title bar. `setupDesktopWindow()` in `shell.js` turns the top bar into the title bar (only when `window.__TAURI__` exists). The window may only minimize, maximize, close and drag: see `src-tauri/capabilities/main.json`. If you change the hosting address, change it in `tauri.conf.json` AND in that capability file.
+- Because the .exe loads the website, the web changes (scrolling, title bar buttons) arrive with `firebase deploy`; the `.exe` itself must be rebuilt once for the new window settings (no native title bar).

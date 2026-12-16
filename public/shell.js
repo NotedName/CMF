@@ -269,6 +269,7 @@ const sessionAtStart = readSession();
 if (sessionAtStart) setRoleClass(sessionAtStart.role);
 
 // No colour or size transitions while the page is first drawn; they are switched on after the first frames.
+if (window.__TAURI__) document.documentElement.classList.add('desktop-app');   // the Windows app (Tauri) has no native title bar
 document.documentElement.classList.add('no-anim');
 document.addEventListener('DOMContentLoaded', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-anim')));
@@ -276,3 +277,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // "System" follows the device when it flips between light and dark while the app is open.
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
+
+// ==================== DESKTOP APP WINDOW (Windows .exe) ====================
+// The .exe has no native title bar (decorations are off in tauri.conf.json), so the top bar is the title bar:
+// it drags the window and carries the minimize / maximize / close buttons. On the login page, which has no top bar, they float.
+function setupDesktopWindow() {
+  if (!window.__TAURI__) return;
+  const appWindow = window.__TAURI__.window.getCurrentWindow();
+  const controls = document.createElement('div');
+  controls.className = 'window-controls';
+  controls.innerHTML =
+    '<button type="button" class="window-control" aria-label="Minimize" data-action="minimize"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></button>' +
+    '<button type="button" class="window-control" aria-label="Maximize" data-action="toggleMaximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>' +
+    '<button type="button" class="window-control window-close" aria-label="Close" data-action="close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>';
+  controls.addEventListener('click', event => {
+    const button = event.target.closest('[data-action]');
+    if (button) appWindow[button.dataset.action]();
+  });
+
+  const topbar = document.getElementById('topbar');
+  if (topbar) {
+    topbar.setAttribute('data-tauri-drag-region', '');
+    topbar.querySelectorAll('.topbar-left, .brand, .brand *').forEach(el => el.setAttribute('data-tauri-drag-region', ''));
+    topbar.appendChild(controls);
+  } else {
+    controls.classList.add('window-controls-floating');
+    const drag = document.createElement('div');
+    drag.className = 'window-drag';
+    drag.setAttribute('data-tauri-drag-region', '');
+    document.body.append(drag, controls);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', setupDesktopWindow);

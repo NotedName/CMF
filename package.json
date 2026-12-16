@@ -1,7 +1,7 @@
 {
   "name": "clearance-monitoring-desktop",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "scripts": {
     "tauri": "tauri",
     "icons": "tauri icon public/icons/icon-1024.png --output src-tauri/icons"

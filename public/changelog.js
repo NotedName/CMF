@@ -4,9 +4,18 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.4.4';
 
 const CHANGELOG = [
+  {
+    version: '1.4.4',
+    date: '2026-12-17',
+    title: 'Housekeeping',
+    changes: [
+      'The Windows installer is now published on the GitHub Releases page after each build.',
+      'Removed an unused file that held a copy of the Firebase settings.',
+    ]
+  },
   {
     version: '1.4.3',
     date: '2026-12-17',

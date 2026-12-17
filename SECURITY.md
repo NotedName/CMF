@@ -38,3 +38,7 @@ What to expect: an acknowledgement within 7 days, a fix or a plan within 30 days
 - Never commit service-account keys, `.env` files or backup files (they contain student records). `.gitignore` blocks the common ones.
 - Deploy `firestore.rules` together with every release: `firebase deploy --only firestore,hosting`.
 - Turn on **Private vulnerability reporting**, **Dependabot alerts** and **Secret scanning** in the repository's Settings > Code security.
+
+## Secret scanning alerts for the Firebase key
+
+GitHub flags the `apiKey` in `public/firebase-init.js` as a "Google API key". For a Firebase web app this is expected: the key only identifies the project and is shipped to every browser. Data is protected by `firestore.rules` and Firebase Authentication. Still, restrict the key in Google Cloud Console (APIs & Services > Credentials): limit it to the website addresses that use it (the hosting domain and `localhost`) and to the Firebase APIs the app calls. Then close the alert as a false positive.

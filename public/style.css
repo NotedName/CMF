@@ -257,7 +257,7 @@ html.dark-mode .account-menu-item, html.dark-mode .account-menu-item:hover { col
 .hamburger:hover { background: var(--color-fill-2); }
 .hamburger span { display: block; height: 2px; width: 100%; background: var(--color-text-2); border-radius: 1px; }
 
-.main-wrapper { margin-top: var(--header-h); display: flex; min-height: calc(100vh - var(--header-h)); }
+.main-wrapper { margin-top: var(--header-h); display: flex; height: calc(100vh - var(--header-h)); height: calc(100dvh - var(--header-h)); overflow: hidden; }
 
 /* ==================== LAYOUT: SIDER (Arco Menu) ==================== */
 .sidebar {
@@ -319,7 +319,7 @@ html.dark-mode .nav.active .nav-icon { color: var(--color-link); }
 }
 
 /* ==================== LAYOUT: CONTENT ==================== */
-.content { flex: 1; min-width: 0; margin-left: var(--sider-w); padding: 24px; }
+.content { flex: 1; min-width: 0; margin-left: var(--sider-w); padding: 24px; height: 100%; overflow-y: auto; }
 @keyframes contentFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 h2.page-title {
   display: block; margin: 0 0 16px;
@@ -1099,16 +1099,6 @@ html.dark-mode .danger-heading { color: #e08585; }
   .settings-nav { gap: 4px; }
 }
 
-/* ---------- tour ---------- */
-.tour { width: 400px; }
-.tour-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: calc(12px * var(--text-scale, 1)); }
-.tour-kicker { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-link); }
-.tour-count { color: var(--color-text-3); }
-.tour p { min-height: 3em; margin-bottom: 16px; color: var(--color-text-2); }
-.tour-dots { display: flex; gap: 6px; margin-bottom: 16px; }
-.tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-fill-4); }
-.tour-dots i.on { width: 18px; border-radius: 3px; background: var(--btn-primary-bg); }
-
 /* ---------- accent colors (default = the original ocean blue, defined in :root above) ---------- */
 html[data-accent="teal"]   { --primary-1:#e6f6f4; --primary-2:#bfeae5; --primary-3:#5eead4; --primary-4:#2dd4bf; --primary-5:#14a89a; --primary-6:#0f766e; --primary-7:#115e59; --primary-8:#134e4a; --btn-primary-hover:#0d8a80; --banner-a:#134e4a; --banner-b:#0f766e; --banner-c:#14a89a; --banner-glow:rgba(94,234,212,.35); }
 html[data-accent="green"]  { --primary-1:#e8f7ee; --primary-2:#c5eed3; --primary-3:#86efac; --primary-4:#4ade80; --primary-5:#22a34f; --primary-6:#15803d; --primary-7:#166534; --primary-8:#14532d; --btn-primary-hover:#1a9446; --banner-a:#14532d; --banner-b:#15803d; --banner-c:#22a34f; --banner-glow:rgba(134,239,172,.35); }
@@ -1126,10 +1116,12 @@ html.dark-mode[data-accent="orange"] { --primary-1:#35180a; --primary-2:#5a2a10;
 html.high-contrast { --primary-6: #0a2459; }
 
 /* ==================== NO EMPTY SCROLLING ==================== */
-/* The app pages are exactly one screen tall (top bar + content area), so a short page does not scroll. */
+/* App pages never scroll as a whole: the top bar and sidebar stay put and only the content area scrolls,
+   so the scrollbar starts under the top bar instead of running beside it. */
 body:not(.login-page) { min-height: 0; }
-/* While a dialog is open, the page behind it stays still. */
-html:has(.modal[style*="display: flex"]) { overflow: hidden; }
+html:has(.main-wrapper), html:has(.main-wrapper) body { overflow: hidden; height: 100%; }
+/* While a dialog is open, the content behind it stays still. */
+html:has(.modal[style*="display: flex"]) .content { overflow: hidden; }
 
 /* ==================== DESKTOP APP WINDOW (Windows .exe) ==================== */
 .window-controls { display: flex; align-items: center; align-self: stretch; gap: 2px; margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--color-border-2, rgba(128, 128, 128, .25)); }
@@ -1186,3 +1178,34 @@ html.desktop-app .topbar-right { margin-left: auto; }
 .update-banner div { display: flex; flex-direction: column; flex: 1; }
 .update-banner span { color: var(--color-text-2); font-size: calc(13px * var(--text-scale, 1)); }
 @media (max-width: 640px) { .update-banner { left: 16px; right: 16px; max-width: none; flex-wrap: wrap; } }
+
+/* Windows app: dialogs start under the top bar, so the window buttons and the drag area stay usable while a dialog is open. */
+html.desktop-app .modal { top: var(--header-h); }
+html.desktop-app .modal-content { max-height: calc(100vh - var(--header-h) - 32px); }
+
+/* ==================== INTERACTIVE TOUR ==================== */
+.tour-spot {
+  position: fixed; z-index: 3900; pointer-events: none; border-radius: 10px;
+  box-shadow: 0 0 0 2px var(--color-link), 0 0 0 9999px rgba(0, 0, 0, .55);
+  transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+}
+.tour-spot.no-target { box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); }
+.tour-spot.pulse { animation: tour-pulse 1.4s ease-in-out infinite; }
+@keyframes tour-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-link) 45%, transparent), 0 0 0 9999px rgba(0, 0, 0, .55); } }
+.tour-card {
+  position: fixed; z-index: 4000; width: 340px; max-width: calc(100vw - 24px); padding: 18px 20px;
+  color: var(--color-text-1); background: var(--color-bg-2); border: 1px solid var(--color-border-2);
+  border-radius: var(--radius-m); box-shadow: var(--shadow-modal);
+  transition: top .25s ease, left .25s ease;
+}
+.tour-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: calc(12px * var(--text-scale, 1)); }
+.tour-kicker { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-link); }
+.tour-count { color: var(--color-text-3); }
+.tour-card h3 { margin: 0 0 6px; }
+.tour-card p { margin: 0 0 12px; color: var(--color-text-2); }
+.tour-task { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 10px; border-radius: 8px; font-weight: 600;
+  color: var(--color-link); background: color-mix(in srgb, var(--color-link) 14%, transparent); }
+.tour-task.done { color: var(--color-success, #16a34a); background: color-mix(in srgb, var(--color-success, #16a34a) 14%, transparent); }
+.tour-progress { height: 4px; margin-bottom: 14px; border-radius: 2px; background: var(--color-fill-3); overflow: hidden; }
+.tour-progress i { display: block; height: 100%; background: var(--btn-primary-bg); transition: width .25s ease; }
+.tour-card .button-group { margin-top: 0; }

@@ -160,6 +160,27 @@ async function buildBackup(progress) {
   return { blob: new Blob(parts, { type: 'application/json' }), counts };
 }
 
+// Opens the "Save as" window. Returns the file handle, null when this browser has no such window, or 'cancelled'.
+async function askWhereToSave(fileName, description, accept) {
+  if (!window.showSaveFilePicker) return null;
+  try {
+    return await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description, accept }] });
+  } catch (err) {
+    if (err.name === 'AbortError') return 'cancelled';
+    throw err;
+  }
+}
+
+async function saveBlob(blob, fileName, handle) {
+  if (!handle) {
+    downloadBlob(blob, fileName);
+    return;
+  }
+  const writable = await handle.createWritable();
+  await writable.write(blob);
+  await writable.close();
+}
+
 function downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

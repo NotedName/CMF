@@ -4,9 +4,20 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.4.4';
+const APP_VERSION = '1.5.0';
 
 const CHANGELOG = [
+  {
+    version: '1.5.0',
+    date: '2026-12-17',
+    title: 'Interactive tour and smoother windows',
+    changes: [
+      'The tour now points at the real buttons: click what it highlights and it moves on by itself.',
+      'Only the content area scrolls, so the scrollbar starts under the top bar.',
+      'Backups ask where to save the file (in browsers that support it).',
+      'Windows app: opens in the middle of the screen, and the window buttons stay usable while Settings or other dialogs are open.',
+    ]
+  },
   {
     version: '1.4.4',
     date: '2026-12-17',

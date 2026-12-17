@@ -60,7 +60,7 @@ document.addEventListener('keydown', e => {
 function renderSettingsPanel() {
   const tabs = SETTINGS_TABS.filter(t => !t.needsAccount || currentProfile);
   document.getElementById('settingsNav').innerHTML = tabs.map(t =>
-    `<button type="button" class="settings-tab${t.id === activeSettingsTab ? ' active' : ''}" onclick="selectSettingsTab('${t.id}')">${t.label}</button>`).join('');
+    `<button type="button" data-tab="${t.id}" class="settings-tab${t.id === activeSettingsTab ? ' active' : ''}" onclick="selectSettingsTab('${t.id}')">${t.label}</button>`).join('');
   const panel = document.getElementById('settingsPanel');
   if (!tabs.some(t => t.id === activeSettingsTab)) {
     panel.innerHTML = '<p class="settings-hint">Loading your account...</p>';
@@ -388,8 +388,12 @@ async function startDeleteOwnAccount() {
 // ---- database tools (ITC)
 async function startBackup() {
   try {
+    // Ask where to save first (the browser only allows this right after the click). Browsers without the save dialog
+    // download as usual, to the place set in the browser's own download settings.
+    const handle = await askWhereToSave(backupFileName(), 'Clearance Monitoring backup', { 'application/json': ['.json'] });
+    if (handle === 'cancelled') return;
     const { blob, counts } = await buildBackup(setDataStatus);
-    downloadBlob(blob, backupFileName());
+    await saveBlob(blob, backupFileName(), handle);
     setDataStatus(`Backup saved: ${BACKUP_COLLECTIONS.map(n => `${counts[n]} ${n}`).join(', ')}. Keep the file somewhere private and safe.`);
   } catch (err) {
     setDataStatus('');

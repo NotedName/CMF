@@ -82,7 +82,7 @@ async function showPage(file, doc) {
 
     setActiveNav(file);
     closeMobileMenu();
-    window.scrollTo(0, 0);
+    document.querySelector('.content').scrollTo(0, 0);
   }
 
   initPageBase();

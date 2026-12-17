@@ -1055,11 +1055,12 @@ function updateUserSortIndicators() {
 // ==================== SCROLL TO TOP BUTTON ====================
 function initScrollToTop() {
   const scrollToTopBtn = document.getElementById('scrollToTopBtn');
-  window.addEventListener('scroll', () => {
-    scrollToTopBtn.classList.toggle('show', window.scrollY > 300);
+  const content = document.querySelector('.content');   // the content area scrolls, not the window
+  content.addEventListener('scroll', () => {
+    scrollToTopBtn.classList.toggle('show', content.scrollTop > 300);
   });
   scrollToTopBtn.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    content.scrollTo({ top: 0, behavior: 'smooth' });
   });
 }
 

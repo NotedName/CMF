@@ -10,7 +10,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const file = name => path.join(root, name);
-const read = name => fs.readFileSync(file(name), 'utf8');
+const read = name => fs.readFileSync(file(name), 'utf8').replace(/\r\n/g, '\n');   // Windows checks files out with CRLF
 const write = (name, text) => fs.writeFileSync(file(name), text);
 
 function loadChangelog() {

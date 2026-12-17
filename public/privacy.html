@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-static>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy - Clearance Monitoring</title>
+  <meta name="description" content="How Clearance Monitoring collects, uses and protects personal data.">
+  <link rel="canonical" href="https://cmf-mcs.web.app/privacy.html">
+  <link rel="icon" href="icons/icon-192.png">
+  <script src="shell.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="site">
+  <header class="site-header">
+    <a class="site-brand" href="about.html"><img src="icons/icon-192.png" alt="" width="36" height="36">Clearance Monitoring</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="about.html">About</a>
+      <a href="download.html">Download</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="https://github.com/NotedName/CMF">Source code</a>
+      <a href="index.html">Log in</a>
+    </nav>
+  </header>
+  <main class="site-main">
+    <section class="site-hero">
+      <h1>Privacy Policy</h1>
+      <p>Last updated: December 17, 2026</p>
+    </section>
+    <p>Clearance Monitoring is run by the Marian Computer Society (MCS) of St. Mary's College of Meycauayan, Inc. to track student clearance forms. This page explains what the app stores, why, and who can see it. It applies to the website and to the Windows app, which shows the same website.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><strong>Accounts:</strong> email address, first and last name, school ID (optional), role, whether the account is approved, and when it was created. Passwords are handled by Firebase Authentication; the app never sees or stores them.</li>
+      <li><strong>Student records:</strong> RFID number, student number, name, course, year level, academic year, gender and registration date.</li>
+      <li><strong>Clearance logs:</strong> which form was released and received, dates, remarks, comments and re-releases. Staff may attach a photo of a returned clearance form to confirm it.</li>
+      <li><strong>Activity log:</strong> a private list, per account, of what that person did in the app (for example "Logged in", "Registered a student") with the time.</li>
+      <li><strong>On your device:</strong> settings such as theme, accent color, start page, tour progress, update-message choice, the Windows app options and a copy of your name and role (to make pages open faster). These stay in your browser or app and are not sent to us.</li>
+      <li><strong>Windows app:</strong> "Start with Windows" and "Keep running in the system tray" change your computer only if you turn them on in Settings. The app checks the version number in our own site's files to tell you about updates, and opens GitHub in your browser only when you press Download update.</li>
+    </ul>
+
+    <h2>Why we collect it</h2>
+    <p>Only to run the clearance process: to know who released and received which form, to show the right pages to the right role, to protect accounts, and to produce clearance reports for the school.</p>
+
+    <h2>Who can see it</h2>
+    <ul>
+      <li>Regular users see only the registration page.</li>
+      <li>Admins see student records and clearance logs.</li>
+      <li>The ITC sees everything, manages accounts, and can back up or delete data.</li>
+    </ul>
+    <p>These limits are enforced by the database rules on the server, not only by the pages you see.</p>
+
+    <h2>Where it is stored and who processes it</h2>
+    <p>Data is stored with Google Firebase (Authentication and Cloud Firestore). Google processes it on our behalf under its own terms. The pages load Firebase code from Google's servers. When you export to Excel, the Excel library is loaded from cdn.sheetjs.com. There are no advertisements, no analytics and no tracking tools, and we do not sell or share data with anyone else.</p>
+
+    <h2>Backups</h2>
+    <p>The ITC can save the whole database to a file. That file contains personal data. Whoever holds it must keep it private and delete it when it is no longer needed.</p>
+
+    <h2>How long we keep it</h2>
+    <p>Records stay until the ITC deletes them. When an account is deleted, its profile is removed immediately and its sign-in record is removed the next time that person tries to log in.</p>
+
+    <h2>Your rights</h2>
+    <p>You can ask to see, correct or delete your personal data. Students can ask the school's ITC or registrar; account holders can change their password and delete their own account in Settings &gt; Data &amp; Account. We aim to follow the principles of the Data Privacy Act of 2012 of the Philippines: collect only what is needed, use it only for the stated purpose, keep it secure, and keep it no longer than necessary.</p>
+
+    <h2>Children</h2>
+    <p>The app is for school staff and registered students of a college. It is not meant for young children.</p>
+
+    <h2>Changes and contact</h2>
+    <p>We will update this page and its date when something changes. Questions about your data: ask your school's ITC administrator. Questions or problems about the app itself: <a href="https://github.com/NotedName/CMF/issues">open an issue on GitHub</a>. Security problems: see the <a href="https://github.com/NotedName/CMF/blob/main/SECURITY.md">security policy</a>.</p>
+  </main>
+  <footer class="site-footer">
+    <span>© 2026 Clearance Monitoring. Open source under the <a href="https://github.com/NotedName/CMF/blob/main/LICENSE">MIT license</a>.</span>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="https://github.com/NotedName/CMF/blob/main/CODE_SIGNING_POLICY.md">Code signing policy</a>
+    <a href="https://github.com/NotedName/CMF/blob/main/SECURITY.md">Security</a>
+  </footer>
+</body>
+</html>

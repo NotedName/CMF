@@ -4,9 +4,25 @@
 // (or start a new release at the top). Say what people can do now, not which file changed. Newest first.
 // If firestore.rules changed, say so in that release so it is not forgotten when deploying.
 // ==========================================================================
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 
 const CHANGELOG = [
+  {
+    version: '1.6.0',
+    date: '2026-12-17',
+    title: 'Windows app options, update controls and a loading screen',
+    changes: [
+      'Windows app: new Desktop app options in Settings > Preferences. Use the Windows title bar, keep running in the system tray when closed, and start with Windows. All are off by default.',
+      'Windows app: opening it no longer flashes the login screen first when you are already signed in.',
+      'A loading screen with the animated logo shows while the app starts, on the web and in the Windows app.',
+      'Settings > Updates: only the newest version is open, older ones fold away. New Check for updates button and a switch for update messages (on by default).',
+      'Windows app: "Download update" takes you to the newest installer on GitHub.',
+      'Windows app: links to other websites open in your browser instead of inside the app.',
+      'New public pages: About, Download and Privacy Policy. The Privacy Policy is linked from the login page and Settings > About.',
+      'Fixed: the Windows installer build stopped with "release already exists" because the version number was not updated everywhere. It now checks first and says what to fix.',
+      'The new Windows options need the 1.6.0 installer from the GitHub Releases page. Everything else arrives by itself.',
+    ]
+  },
   {
     version: '1.5.0',
     date: '2026-12-17',

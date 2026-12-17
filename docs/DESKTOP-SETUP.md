@@ -25,4 +25,7 @@ Uses Tauri's updater. It downloads the new installer, checks its signature and i
 3. Add two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the full contents of `cmf.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 4. Claude then turns on the updater plugin, adds `latest.json` to each release, and adds an "Update desktop app" button in Settings > About.
 
+Until this is set up, the Windows app's update message ("Download update") opens the newest installer on GitHub Releases (`update-check.js`, `applyUpdate()`).
+Once the updater exists, the same button should call it instead.
+
 Nothing else changes for the website: `firebase deploy` still updates everyone's web version and the Windows app's pages.

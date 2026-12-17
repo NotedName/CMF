@@ -1073,13 +1073,23 @@ a.nav, a.nav:hover { text-decoration: none; }
 .pref-list { display: grid; gap: 8px; }
 .pref-option { justify-content: flex-start; height: 48px; gap: 12px; padding: 0 14px; border: 1px solid var(--color-border-2); border-radius: var(--radius-l); background: var(--color-fill-1); color: var(--color-text-1); }
 .pref-option.active { border-color: var(--primary-6); background: var(--primary-1); color: var(--color-link); font-weight: 500; box-shadow: 0 0 0 1px var(--primary-6); }
-.release { padding: 14px 0; border-bottom: 1px solid var(--color-border-2); }
+.release { border-bottom: 1px solid var(--color-border-2); }
+.release summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; }
+.release summary::-webkit-details-marker { display: none; }
+.release summary::after { content: ''; flex-shrink: 0; width: 7px; height: 7px; margin-right: 4px; border-right: 2px solid var(--color-text-3); border-bottom: 2px solid var(--color-text-3); transform: rotate(45deg); transition: transform .15s ease; }
+.release[open] summary::after { transform: rotate(-135deg); }
+.release summary:hover .release-title { color: var(--color-link); }
 .release-head { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
 .release-version { padding: 1px 8px; border-radius: 10px; font-size: calc(12px * var(--text-scale, 1)); font-weight: 600; background: var(--color-fill-2); color: var(--color-text-2); }
 .release.latest .release-version { background: var(--btn-primary-bg); color: #fff; }
 .release-date { font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-3); }
-.release h5 { margin: 4px 0 8px; font-size: calc(15px * var(--text-scale, 1)); font-weight: 600; }
-.release ul { margin: 0; padding-left: 18px; color: var(--color-text-2); line-height: 1.6; }
+.release-title { margin: 4px 0 0; font-size: calc(15px * var(--text-scale, 1)); font-weight: 600; }
+.release ul { margin: 0 0 14px; padding-left: 18px; color: var(--color-text-2); line-height: 1.6; }
+.update-check { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 4px 0 8px; }
+.update-check-result { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--color-text-2); }
+.update-inline { padding: 4px 12px; }
+.about-links { margin: 0 0 12px; color: var(--color-text-3); }
+.about-links a, .footer a { color: var(--color-link); }
 .settings-form { max-width: 360px; }
 .settings-form .field { margin-bottom: 12px; }
 .activity-list { list-style: none; margin: 0 0 12px; padding: 0; }
@@ -1209,3 +1219,34 @@ html.desktop-app .modal-content { max-height: calc(100vh - var(--header-h) - 32p
 .tour-progress { height: 4px; margin-bottom: 14px; border-radius: 2px; background: var(--color-fill-3); overflow: hidden; }
 .tour-progress i { display: block; height: 100%; background: var(--btn-primary-bg); transition: width .25s ease; }
 .tour-card .button-group { margin-top: 0; }
+
+/* ==================== LOADING SCREEN ==================== */
+/* Always the brand blue (also in light mode), like the Windows app's window background, so nothing flashes white. */
+#splash {
+  font-family: var(--font);
+  position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0d2d73 0%, #22538d 60%, #3f8ab1 100%); color: #fff;
+  transition: opacity .25s ease;
+}
+#splash.splash-hide { opacity: 0; pointer-events: none; }
+.splash-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px; text-align: center; }
+.splash-logo { width: 96px; height: auto; overflow: visible; }
+.splash-name { font-size: 20px; font-weight: 600; letter-spacing: .2px; }
+.splash-status { min-height: 22px; max-width: 360px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .85); }
+.splash-status button { display: block; margin: 12px auto 0; padding: 8px 18px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; color: #0d2d73; background: #fff; cursor: pointer; }
+
+/* The logo draws itself: clipboard, clip, lines, shield, check, then fades and starts again (3s loop). */
+.sp-board, .sp-shield, .sp-check { stroke-dasharray: 1; }
+.sp-board { animation: spBoard 3s ease-in-out infinite; }
+.sp-clip { transform-box: fill-box; transform-origin: center; animation: spClip 3s ease-in-out infinite; }
+.sp-lines path { transform-box: fill-box; transform-origin: left center; animation: spLine 3s ease-in-out infinite; }
+.sp-shield { animation: spShield 3s ease-in-out infinite; }
+.sp-check { animation: spCheck 3s ease-in-out infinite; }
+@keyframes spBoard  { 0% { stroke-dashoffset: 1; opacity: 1; } 28%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes spClip   { 0%, 15% { opacity: 0; transform: scale(.5); } 30%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes spLine   { 0%, 20% { transform: scaleX(0); opacity: 1; } 45%, 88% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes spShield { 0%, 34% { stroke-dashoffset: 1; opacity: 0; } 35% { stroke-dashoffset: 1; opacity: 1; } 60%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes spCheck  { 0%, 57% { stroke-dashoffset: 1; opacity: 0; } 58% { stroke-dashoffset: 1; opacity: 1; } 72%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-board, .sp-clip, .sp-lines path, .sp-shield, .sp-check { animation: none; stroke-dashoffset: 0; }
+}

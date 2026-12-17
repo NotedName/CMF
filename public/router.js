@@ -87,6 +87,7 @@ async function showPage(file, doc) {
 
   initPageBase();
   await PAGES[file].init(role);
+  hideSplash();   // only the first page has one; later tab switches find nothing to hide
 }
 
 async function navigate(url, { replace = false } = {}) {

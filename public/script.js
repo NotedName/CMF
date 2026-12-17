@@ -3241,10 +3241,12 @@ async function handleMissingAccountRecord(user) {
 async function redirectIfSignedIn() {
   await auth.authStateReady();
   const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
-  const profile = await getUserProfile(user);
-  if (!profile || (profile.role === 'user' && profile.approved !== true)) return;
-  window.location.href = startPageFor(profile.role, user.uid);
+  const profile = user && user.emailVerified ? await getUserProfile(user) : null;
+  if (!profile || (profile.role === 'user' && profile.approved !== true)) {
+    hideSplash();   // nobody to send on: show the login form
+    return;
+  }
+  window.location.href = startPageFor(profile.role, user.uid);   // the loading screen stays until the next page takes over
 }
 
 async function login() {

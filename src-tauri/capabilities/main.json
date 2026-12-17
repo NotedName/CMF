@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/remote-schema.json",
   "identifier": "main-window",
-  "description": "The site shown in the main window may move, resize and close its own window (custom title bar).",
+  "description": "The site shown in the main window may control its own window (custom title bar, tray, start with Windows) and open links in the browser.",
   "windows": [
     "main"
   ],
@@ -17,6 +17,19 @@
     "core:window:allow-start-dragging",
     "core:window:allow-is-maximized",
     "core:window:allow-is-fullscreen",
-    "core:window:allow-set-fullscreen"
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-set-decorations",
+    "allow-set-close-to-tray",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/NotedName/CMF" },
+        { "url": "https://github.com/NotedName/CMF/**" },
+        { "url": "https://cmf-mcs.web.app/**" }
+      ]
+    }
   ]
 }

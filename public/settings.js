@@ -126,17 +126,89 @@ function renderPreferences() {
       allowedStartPages(role).map(item => `<button type="button" role="radio" aria-checked="${item.href === current}" class="pref-option${item.href === current ? ' active' : ''}" onclick="chooseStartPage('${item.href}')">` +
         icon(item.id, 20) + `<span>${item.label}</span></button>`).join('') +
     '</div>' +
-    (allowedStartPages(role).length === 1 ? '<p class="settings-hint">Your role can open only this page.</p>' : '');
+    (allowedStartPages(role).length === 1 ? '<p class="settings-hint">Your role can open only this page.</p>' : '') +
+    (IN_DESKTOP_APP ? renderDesktopOptions() : '');
+}
+
+// ---- A switch row. handler is the onclick code; it finds its own button through event.currentTarget.
+function switchRow(label, hint, on, handler, id = '') {
+  return `<div class="switch-row"><div><div class="switch-label">${label}</div><div class="switch-hint">${hint}</div></div>` +
+    `<button type="button"${id ? ` id="${id}"` : ''} role="switch" aria-checked="${on}" aria-label="${label}" class="switch${on ? ' on' : ''}" onclick="${handler}"></button></div>`;
+}
+
+// ---- Windows app options (this device). Only drawn inside the .exe. All off by default.
+function renderDesktopOptions() {
+  loadAutostartSwitch();
+  return '<h4 class="settings-heading">Desktop app <span>(this device)</span></h4>' +
+    switchRow('Use the Windows title bar', 'Shows the standard Windows title bar instead of the app\'s own window buttons.', useSystemTitleBar(), 'toggleDesktopOption(event, \'titleBar\')') +
+    switchRow('Keep running in the system tray when closed', 'The close button hides the app next to the clock instead of quitting. Right-click its tray icon and choose Quit to exit.', closeToTrayOn(), 'toggleDesktopOption(event, \'tray\')') +
+    switchRow('Start with Windows', 'Opens the app when you sign in to Windows.', false, 'toggleDesktopOption(event, \'autostart\')', 'autostartSwitch');
+}
+
+// Windows keeps the real value of "Start with Windows", so its switch is filled in after Windows answers.
+async function loadAutostartSwitch() {
+  const on = await isAutostartOn();
+  const button = document.getElementById('autostartSwitch');
+  if (!button) return;
+  button.classList.toggle('on', on);
+  button.setAttribute('aria-checked', String(on));
+}
+
+async function toggleDesktopOption(event, option) {
+  const button = event.currentTarget;
+  const turnOn = button.getAttribute('aria-checked') !== 'true';
+  const change = { titleBar: setSystemTitleBar, tray: setCloseToTray, autostart: setAutostart }[option];
+  button.disabled = true;
+  try {
+    await change(turnOn);
+    button.classList.toggle('on', turnOn);
+    button.setAttribute('aria-checked', String(turnOn));
+  } catch (err) {
+    showMessageModal('Could not change this option: ' + (err.message || err));
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // ==================== UPDATES ====================
+// Only the newest release is open; older ones fold away (native <details>, no code needed).
 function renderUpdates() {
   return '<h4 class="settings-heading">Updates</h4>' +
     `<p class="settings-hint settings-hint-top">You are on version ${APP_VERSION}.</p>` +
+    '<div class="update-check"><button type="button" id="checkUpdatesButton" class="export-btn" onclick="checkUpdatesFromSettings()">Check for updates</button>' +
+      '<span id="updateCheckResult" class="update-check-result" role="status"></span></div>' +
+    switchRow('Update notifications', 'Show a message when a new version is available.', updateNoticesOn(), 'toggleUpdateNotices()') +
+    '<h4 class="settings-heading">What\'s new</h4>' +
     CHANGELOG.map((r, i) =>
-      `<section class="release${i === 0 ? ' latest' : ''}"><div class="release-head"><span class="release-version">v${escapeHtml(r.version)}</span>` +
-      (r.date ? `<span class="release-date">${escapeHtml(r.date)}</span>` : '') + '</div>' +
-      `<h5>${escapeHtml(r.title)}</h5><ul>${r.changes.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul></section>`).join('');
+      `<details class="release${i === 0 ? ' latest' : ''}"${i === 0 ? ' open' : ''}><summary>` +
+        '<div><div class="release-head">' + `<span class="release-version">v${escapeHtml(r.version)}</span>` +
+        (r.date ? `<span class="release-date">${escapeHtml(r.date)}</span>` : '') + '</div>' +
+        `<div class="release-title">${escapeHtml(r.title)}</div></div></summary>` +
+        `<ul>${r.changes.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul></details>`).join('');
+}
+
+function toggleUpdateNotices() {
+  setUpdateNotices(!updateNoticesOn());
+  renderSettingsPanel();
+}
+
+async function checkUpdatesFromSettings() {
+  const button = document.getElementById('checkUpdatesButton');
+  const result = document.getElementById('updateCheckResult');
+  button.disabled = true;
+  result.textContent = 'Checking...';
+  try {
+    const version = await fetchServerVersion();
+    if (isNewerVersion(version, APP_VERSION)) {
+      result.innerHTML = `Version ${escapeHtml(version)} is available. <button type="button" class="btn-primary update-inline" onclick="applyUpdate()">${updateActionLabel()}</button>`;
+    } else {
+      result.textContent = `You have the latest version (${APP_VERSION}).`;
+    }
+  } catch (err) {
+    result.textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // ==================== ABOUT ====================
@@ -226,6 +298,9 @@ function renderAbout() {
     '</div>' +
     '<p class="about-desc">Clearance Monitoring keeps track of student clearance forms from release to return and verification. ' +
     'Staff can manage student records and programs, update clearance statuses, and confirm returned forms with a photo, all in one place.</p>' +
+    '<p class="about-links">' +
+      [['Privacy Policy', 'privacy.html'], ['Homepage', 'about.html'], ['Download', 'download.html'], ['Source code', REPO_URL], ['License', REPO_URL + '/blob/main/LICENSE']]
+        .map(([label, href]) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`).join(' · ') + '</p>' +
     renderInstall() +
     (currentProfile ? '<p><button type="button" class="export-btn" onclick="replayTour()">Take the tour again</button></p>' : '') +
     '<p class="settings-hint">Need help? Please contact the system developer for assistance.</p>' +

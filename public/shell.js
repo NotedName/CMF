@@ -263,13 +263,98 @@ document.addEventListener('keydown', e => {
   if (document.getElementById('sidebar')) closeMobileMenu();
 });
 
+// ==================== DESKTOP APP SETTINGS (Windows .exe, stored on this device) ====================
+const IN_DESKTOP_APP = !!window.__TAURI__;
+const SYSTEM_TITLE_BAR_KEY = 'cmf.systemTitleBar';
+const CLOSE_TO_TRAY_KEY = 'cmf.closeToTray';
+const REPO_URL = 'https://github.com/NotedName/CMF';
+const useSystemTitleBar = () => IN_DESKTOP_APP && localStorage.getItem(SYSTEM_TITLE_BAR_KEY) === 'on';
+const closeToTrayOn = () => IN_DESKTOP_APP && localStorage.getItem(CLOSE_TO_TRAY_KEY) === 'on';
+
 // ==================== FIRST PAINT ====================
 applyAppearance();
 const sessionAtStart = readSession();
 if (sessionAtStart) setRoleClass(sessionAtStart.role);
 
+// ==================== LOADING SCREEN ====================
+// Every page except the public ones (<html data-static>) starts behind a loading screen with the animated logo.
+// script.js / router.js call hideSplash() once the page is ready. An error before that is shown on the screen instead of leaving it spinning.
+// The logo is the one in Resources/logo-icon.svg, drawn in white so it can be animated (style.css: .sp-*).
+const SPLASH_HTML =
+  '<div class="splash-inner">' +
+    '<svg class="splash-logo" viewBox="590 130 1020 1180" aria-hidden="true">' +
+      '<defs><mask id="splashMask" maskUnits="userSpaceOnUse" x="590" y="130" width="1020" height="1180">' +
+        '<rect x="590" y="130" width="1020" height="1180" fill="#fff"/><rect x="868" y="275" width="199" height="70" fill="#000"/>' +
+        '<path d="M 1362 752 L 1559 818 L 1559 930 C 1559 1075 1470 1165 1362 1215 C 1254 1165 1165 1075 1165 930 L 1165 818 Z" fill="#000" stroke="#000" stroke-width="112" stroke-linejoin="round"/>' +
+      '</mask></defs>' +
+      '<g mask="url(#splashMask)" fill="none" stroke="#fff">' +
+        '<rect class="sp-board" pathLength="1" x="639" y="310" width="659" height="948" rx="22" stroke-width="64"/>' +
+        '<g stroke-width="66" stroke-linecap="round" class="sp-lines">' +
+          '<path d="M 771 545 H 1165"/><path d="M 771 680 H 1165"/><path d="M 771 817 H 1165"/><path d="M 771 951 H 1165"/>' +
+          '<path d="M 771 1088 H 902"/><path d="M 1036 1088 H 1165"/>' +
+        '</g>' +
+        '<path class="sp-clip" d="M 839 210 L 872 210 C 895 165 930 143 968 143 C 1006 143 1041 165 1064 210 L 1099 210 Q 1133 210 1133 244 L 1133 376 Q 1133 410 1099 410 L 839 410 Q 805 410 805 376 L 805 244 Q 805 210 839 210 Z M 868 275 L 935 275 C 940 235 952 208 968 208 C 984 208 996 235 1001 275 L 1067 275 L 1067 345 L 868 345 Z" fill="#fff" fill-rule="evenodd" stroke="none"/>' +
+      '</g>' +
+      '<path class="sp-shield" pathLength="1" d="M 1362 752 L 1559 818 L 1559 930 C 1559 1075 1470 1165 1362 1215 C 1254 1165 1165 1075 1165 930 L 1165 818 Z" fill="none" stroke="#65d0e0" stroke-width="66" stroke-linejoin="round"/>' +
+      '<path class="sp-check" pathLength="1" d="M 1288 968 L 1326 1018 L 1438 943" fill="none" stroke="#65d0e0" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>' +
+    '<div class="splash-name">Clearance Monitoring</div>' +
+    '<div id="splashStatus" class="splash-status"></div>' +
+  '</div>';
+
+let splashSlowTimer = null;
+
+function showSplash() {
+  const splash = document.createElement('div');
+  splash.id = 'splash';
+  splash.setAttribute('role', 'status');
+  splash.setAttribute('aria-label', 'Loading Clearance Monitoring');
+  splash.innerHTML = SPLASH_HTML;
+  document.documentElement.appendChild(splash);   // <body> does not exist yet; this is drawn on the very first frame
+  splashSlowTimer = setTimeout(() => setSplashStatus('Still loading. Check your internet connection.'), 10000);
+}
+
+function setSplashStatus(text, reload = false) {
+  const status = document.getElementById('splashStatus');
+  if (!status) return;
+  status.textContent = text;
+  if (reload) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Try again';
+    button.onclick = () => location.reload();
+    status.append(button);
+  }
+}
+
+function hideSplash() {
+  clearTimeout(splashSlowTimer);
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  splash.classList.add('splash-hide');
+  setTimeout(() => splash.remove(), 300);
+}
+
+function failSplash(message) {
+  clearTimeout(splashSlowTimer);
+  if (document.getElementById('splash')) setSplashStatus('Could not load the app. ' + message, true);
+}
+
+if (!document.documentElement.hasAttribute('data-static')) {
+  showSplash();
+  window.addEventListener('error', event => failSplash(event.message));
+  window.addEventListener('unhandledrejection', event => failSplash(event.reason && event.reason.message ? event.reason.message : String(event.reason)));
+}
+
+// Already signed in on this device: go straight to the start page, so the login screen is never drawn first.
+// (script.js still checks with the server; a stale copy is cleared there and the person lands back here, signed out.)
+if (/^\/(index\.html)?$/.test(location.pathname)) {
+  const savedSession = readSession();
+  if (savedSession) location.replace(startPageFor(savedSession.role, savedSession.uid));
+}
+
 // No colour or size transitions while the page is first drawn; they are switched on after the first frames.
-if (window.__TAURI__) document.documentElement.classList.add('desktop-app');   // the Windows app (Tauri) has no native title bar
+if (IN_DESKTOP_APP && !useSystemTitleBar()) document.documentElement.classList.add('desktop-app');   // the Windows app draws its own title bar
 document.documentElement.classList.add('no-anim');
 document.addEventListener('DOMContentLoaded', () => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-anim')));
@@ -279,8 +364,9 @@ document.addEventListener('DOMContentLoaded', () => {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 
 // ==================== DESKTOP APP WINDOW (Windows .exe) ====================
-// The .exe has no native title bar (decorations are off in tauri.conf.json), so the top bar is the title bar:
+// By default the .exe has no native title bar (decorations are off in tauri.conf.json), so the top bar is the title bar:
 // it drags the window and carries the minimize / maximize / close buttons. On the login page, which has no top bar, they float.
+// Settings > Preferences > "Use the Windows title bar" switches to the normal Windows one and removes these buttons.
 const WINDOW_ICONS = {
   fullscreen: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M1 4.5V1h3.5M7.5 1H11v3.5M11 7.5V11H7.5M4.5 11H1V7.5"/></svg>',
   exitFullscreen: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M4.5 1v3.5H1M11 4.5H7.5V1M7.5 11V7.5H11M1 7.5h3.5V11"/></svg>',
@@ -290,44 +376,101 @@ const WINDOW_ICONS = {
   close: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor"/></svg>'
 };
 
-function setupDesktopWindow() {
-  if (!window.__TAURI__) return;
-  const appWindow = window.__TAURI__.window.getCurrentWindow();
+let windowControls = null;   // the custom window buttons, null while the Windows title bar is in use
+
+function windowButtons(appWindow) {
   const controls = document.createElement('div');
   controls.className = 'window-controls';
   const button = (action, label, extraClass = '') =>
     `<button type="button" class="window-control ${extraClass}" aria-label="${label}" title="${label}" data-action="${action}"></button>`;
   controls.innerHTML = button('fullscreen', 'Full screen (F11)') + button('minimize', 'Minimize') + button('maximize', 'Maximize') + button('close', 'Close', 'window-close');
 
-  // The icons follow the window: maximize turns into restore, full screen into exit full screen.
-  const draw = (action, icon, label) => {
-    const el = controls.querySelector(`[data-action="${action}"]`);
-    el.innerHTML = WINDOW_ICONS[icon];
-    el.setAttribute('aria-label', label);
-    el.title = label;
-  };
-  async function syncWindowState() {
-    const [maximized, fullscreen] = await Promise.all([appWindow.isMaximized(), appWindow.isFullscreen()]);
-    draw('fullscreen', fullscreen ? 'exitFullscreen' : 'fullscreen', fullscreen ? 'Exit full screen (F11)' : 'Full screen (F11)');
-    draw('maximize', maximized ? 'restore' : 'maximize', maximized ? 'Restore' : 'Maximize');
-    draw('minimize', 'minimize', 'Minimize');
-    draw('close', 'close', 'Close');
-  }
-  async function toggleFullscreen() {
-    await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
-    await syncWindowState();
-  }
-
   const actions = {
     fullscreen: toggleFullscreen,
     minimize: () => appWindow.minimize(),
     maximize: async () => { await appWindow.toggleMaximize(); await syncWindowState(); },
-    close: () => appWindow.close()
+    close: () => appWindow.close()   // hides to the tray instead when that setting is on (src-tauri/src/lib.rs)
   };
   controls.addEventListener('click', event => {
     const target = event.target.closest('[data-action]');
     if (target) actions[target.dataset.action]();
   });
+  return controls;
+}
+
+// The icons follow the window: maximize turns into restore, full screen into exit full screen.
+async function syncWindowState() {
+  if (!windowControls) return;
+  const appWindow = window.__TAURI__.window.getCurrentWindow();
+  const [maximized, fullscreen] = await Promise.all([appWindow.isMaximized(), appWindow.isFullscreen()]);
+  const draw = (action, iconName, label) => {
+    const el = windowControls.querySelector(`[data-action="${action}"]`);
+    el.innerHTML = WINDOW_ICONS[iconName];
+    el.setAttribute('aria-label', label);
+    el.title = label;
+  };
+  draw('fullscreen', fullscreen ? 'exitFullscreen' : 'fullscreen', fullscreen ? 'Exit full screen (F11)' : 'Full screen (F11)');
+  draw('maximize', maximized ? 'restore' : 'maximize', maximized ? 'Restore' : 'Maximize');
+  draw('minimize', 'minimize', 'Minimize');
+  draw('close', 'close', 'Close');
+}
+
+async function toggleFullscreen() {
+  const appWindow = window.__TAURI__.window.getCurrentWindow();
+  await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
+  await syncWindowState();
+}
+
+// Puts the window in the mode chosen in Settings: the app's own title bar (default) or the Windows one.
+async function applyWindowMode() {
+  const appWindow = window.__TAURI__.window.getCurrentWindow();
+  const system = useSystemTitleBar();
+  document.documentElement.classList.toggle('desktop-app', !system);
+  document.querySelectorAll('.window-controls, .window-drag').forEach(el => el.remove());
+  document.querySelectorAll('[data-tauri-drag-region]').forEach(el => el.removeAttribute('data-tauri-drag-region'));
+  windowControls = null;
+
+  if (!system) {
+    windowControls = windowButtons(appWindow);
+    const topbar = document.getElementById('topbar');
+    if (topbar) {
+      topbar.setAttribute('data-tauri-drag-region', '');
+      topbar.querySelectorAll('.topbar-left, .brand, .brand *').forEach(el => el.setAttribute('data-tauri-drag-region', ''));
+      topbar.appendChild(windowControls);
+    } else {
+      windowControls.classList.add('window-controls-floating');
+      const drag = document.createElement('div');
+      drag.className = 'window-drag';
+      drag.setAttribute('data-tauri-drag-region', '');
+      document.body.append(drag, windowControls);
+    }
+    await syncWindowState();
+  }
+  await appWindow.setDecorations(system);
+}
+
+async function setSystemTitleBar(on) {
+  localStorage.setItem(SYSTEM_TITLE_BAR_KEY, on ? 'on' : 'off');
+  await applyWindowMode();
+}
+
+// The close button hides the window into the system tray (Rust keeps the flag, see src-tauri/src/lib.rs).
+async function setCloseToTray(on) {
+  await window.__TAURI__.core.invoke('set_close_to_tray', { enabled: on });
+  localStorage.setItem(CLOSE_TO_TRAY_KEY, on ? 'on' : 'off');
+}
+
+// Start with Windows. Windows itself remembers this, so it is asked, never copied into localStorage.
+const isAutostartOn = () => window.__TAURI__.autostart.isEnabled();
+const setAutostart = on => on ? window.__TAURI__.autostart.enable() : window.__TAURI__.autostart.disable();
+
+// Links to other sites, and links meant for a new tab, open in the browser. Inside the app window they would replace the app.
+function openInBrowser(url) {
+  return window.__TAURI__.opener.openUrl(url);
+}
+
+function setupDesktopWindow() {
+  if (!IN_DESKTOP_APP) return;
   document.addEventListener('keydown', event => {
     if (event.key === 'F11') {
       event.preventDefault();
@@ -339,20 +482,17 @@ function setupDesktopWindow() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(syncWindowState, 120);
   });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    if (link.target !== '_blank' && url.origin === location.origin) return;
+    event.preventDefault();
+    openInBrowser(url.href);
+  });
 
-  const topbar = document.getElementById('topbar');
-  if (topbar) {
-    topbar.setAttribute('data-tauri-drag-region', '');
-    topbar.querySelectorAll('.topbar-left, .brand, .brand *').forEach(el => el.setAttribute('data-tauri-drag-region', ''));
-    topbar.appendChild(controls);
-  } else {
-    controls.classList.add('window-controls-floating');
-    const drag = document.createElement('div');
-    drag.className = 'window-drag';
-    drag.setAttribute('data-tauri-drag-region', '');
-    document.body.append(drag, controls);
-  }
-  syncWindowState();
+  applyWindowMode();
+  window.__TAURI__.core.invoke('set_close_to_tray', { enabled: closeToTrayOn() });   // Rust forgets it between launches
 }
 
 document.addEventListener('DOMContentLoaded', setupDesktopWindow);
